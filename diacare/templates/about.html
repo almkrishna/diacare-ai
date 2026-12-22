@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, disclaimer %}
+{% block title %}About{% endblock %}
+
+{% macro body() %}
+<div class="page-head">
+  <div>
+    <h1>About {{ app_name }}</h1>
+    <p>An AI-based diabetes screening, medical-report analysis and personalised lifestyle recommendation system,
+      built as a college major project (CSE, AI and Data Science).</p>
+  </div>
+</div>
+
+{{ disclaimer() }}
+
+<div class="grid cols-2 section">
+  <section class="card">
+    <h2>What it does</h2>
+    <ul class="prose section">
+      <li><strong>Reads lab reports.</strong> Upload a PDF or photo; values such as HbA1c and fasting glucose are
+        found, shown to you, and used only after you confirm them.</li>
+      <li><strong>Screens in two ways.</strong> Published clinical cut-offs applied to your confirmed labs, and a
+        statistical model that gives a score and shows what drove it.</li>
+      <li><strong>Builds a plan.</strong> Rule-based recommendations for eating, activity, sleep and follow-up, each
+        with its reason, turned into daily tasks and progress charts.</li>
+      <li><strong>Involves a doctor.</strong> Doctors you allow can see your record, review the recommendations and
+        leave notes. Every such view is logged.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>What it does not do</h2>
+    <ul class="prose section">
+      <li>It does not diagnose diabetes or any other condition.</li>
+      <li>It does not prescribe or adjust medicines.</li>
+      <li>Its model was trained on one small historical study of women of Pima Indian heritage and has not been
+        validated for other groups.</li>
+      <li>Its recommendations are fixed rules, not learned from outcomes.</li>
+      <li>The glucose sensor screens show simulated data only.</li>
+      <li>It has not been through clinical evaluation or regulatory review.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="card section">
+  <h2>Cut-offs used for lab results</h2>
+  <p class="muted small">{{ thresholds.notice }}</p>
+  <div class="table-wrap section">
+    <table class="data">
+      <thead><tr><th scope="col">Test</th><th scope="col">Normal</th><th scope="col">Prediabetes range</th><th scope="col">Diabetes range</th></tr></thead>
+      <tbody>
+        {% set g_ = thresholds.glycaemic %}
+        <tr><td>HbA1c</td><td>below {{ g_.hba1c.prediabetes }} %</td><td>{{ g_.hba1c.prediabetes }} to below {{ g_.hba1c.diabetes }} %</td><td>{{ g_.hba1c.diabetes }} % or higher</td></tr>
+        <tr><td>Fasting plasma glucose</td><td>below {{ g_.fpg.prediabetes }} mg/dL</td><td>{{ g_.fpg.prediabetes }} to below {{ g_.fpg.diabetes }} mg/dL</td><td>{{ g_.fpg.diabetes }} mg/dL or higher</td></tr>
+        <tr><td>2-hour glucose in an OGTT</td><td>below {{ g_.ogtt2h.prediabetes }} mg/dL</td><td>{{ g_.ogtt2h.prediabetes }} to below {{ g_.ogtt2h.diabetes }} mg/dL</td><td>{{ g_.ogtt2h.diabetes }} mg/dL or higher</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small section">{{ thresholds.glycaemic.source }} Values older than {{ thresholds.max_age_days }} days are not used.
+    Blood pressure: {{ thresholds.blood_pressure.source }} Cholesterol: {{ thresholds.lipids.source }}</p>
+</section>
+
+<section class="card section" id="android-app">
+  <h2>Android app</h2>
+  <div class="prose section">
+    <p>The Android app shows DiaCare AI on a phone: it remembers the computer, takes report photos with the phone's
+      camera and saves the PDF summary to Downloads. DiaCare AI itself keeps running on the computer, so the
+      computer must be on, started with <code>start_pc_and_phone.bat</code>, and on the
+      same Wi-Fi as the phone.</p>
+    {% if in_app %}
+    <p><strong>You are using the app now.</strong> To connect to another computer, use <a href="diacare://server">Change computer</a>.</p>
+    {% elif apk_available %}
+    {% if phone_url and not on_phone %}
+    <div class="qr-row">
+      <div class="qr" role="img" aria-label="QR code that downloads the Android app from {{ phone_url }}">
+        {{ qr_svg(phone_url ~ url_for('main.app_download')) }}
+      </div>
+      <p><strong>Scan this with the phone's camera</strong> to download the app straight to the phone. The phone
+        must be on the same Wi-Fi as this computer. Or open <code>{{ phone_url }}</code> in the phone's browser.</p>
+    </div>
+    {% elif not phone_url and not on_phone %}
+    <p class="muted small">For a QR code to scan with the phone, start DiaCare AI with
+      <code>start_pc_and_phone.bat</code> and open this page again.</p>
+    {% endif %}
+    <p><a class="btn" href="{{ url_for('main.app_download') }}">{{ icon('download') }}Download DiaCare_AI.apk</a></p>
+    <ol>
+      <li>Open this page on the phone and press the button. The browser warns about the file type; choose to keep it.</li>
+      <li>Open the downloaded file. Android asks once to allow this browser to install apps: allow it, then install.</li>
+      <li>Open <strong>DiaCare AI</strong> and press <strong>Find it on this Wi-Fi</strong>, or type this computer's address.</li>
+    </ol>
+    <p class="muted small">The app is signed with a debug key and uses plain http on your local network. It is for
+      demonstrations, not for real patient data. Android 8.0 or newer.</p>
+    {% else %}
+    <p class="muted">The app file is not in this installation yet. Build it with <code>scripts\build_apk.bat</code>.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card section">
+  <h2>Your data</h2>
+  <ul class="prose section">
+    <li>Everything is stored on the computer that runs this installation, in one SQLite database file and an uploads folder. Nothing is sent to a cloud service.</li>
+    <li>The only outside connection is the optional FHIR import, which contacts a public test server when you use it.</li>
+    <li>Passwords are stored as salted hashes. Accounts lock for a while after repeated wrong passwords.</li>
+    <li>Patients can delete their account and all of their data from the Account page.</li>
+  </ul>
+</section>
+{% endmacro %}
+
+{% block content %}{{ body() }}{% endblock %}
+{% block public_class %}wide{% endblock %}
+{% block public %}
+{{ body() }}
+<p class="auth-foot"><a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

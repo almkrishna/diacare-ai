@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, badge, when %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p>Accounts, work waiting, and the state of this installation.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{{ url_for('admin.users') }}#new-user">{{ icon('plus') }}New user</a>
+  </div>
+</div>
+
+{% if demo_users %}
+<div class="alert alert-warning" role="note">
+  {{ icon('alert') }}
+  <span><strong>{{ demo_users }} demo account{{ 's' if demo_users != 1 }} with a published password.</strong>
+    Fine for a demonstration on this computer. Remove them before entering real data or opening the app to a network.</span>
+</div>
+{% endif %}
+
+<div class="grid cols-4">
+  <div class="card stat"><span class="stat-label">Patients</span><span class="stat-value">{{ counts.get('patient', 0) }}</span>
+    <span class="stat-sub">{{ totals.unassigned }} without a doctor</span></div>
+  <div class="card stat"><span class="stat-label">Doctors</span><span class="stat-value">{{ counts.get('doctor', 0) }}</span>
+    <span class="stat-sub">{{ totals.pending_reviews }} recommendations waiting for review</span></div>
+  <div class="card stat"><span class="stat-label">Reports</span><span class="stat-value">{{ totals.reports }}</span>
+    <span class="stat-sub">{{ totals.unconfirmed }} not yet confirmed by patients</span></div>
+  <div class="card stat"><span class="stat-label">Screenings run</span><span class="stat-value">{{ totals.screenings }}</span>
+    <span class="stat-sub">{{ totals.locked }} account{{ 's' if totals.locked != 1 }} locked right now</span></div>
+</div>
+
+<div class="grid cols-2 section">
+  <section class="card">
+    <h2>System</h2>
+    <dl class="dl section">
+      <dt>Screening model</dt>
+      <dd>{% if status.model.ok %}{{ badge('ok', 'Loaded') }} version {{ status.model.version }}
+          <span class="muted small">(sensitivity {{ (100 * status.model.training.test_sensitivity)|round|int }} %, specificity {{ (100 * status.model.training.test_specificity)|round|int }} % on test data)</span>
+          {% else %}{{ badge('bad', 'Missing') }} {{ status.model.problem }}{% endif %}</dd>
+      <dt>Clinical cut-offs</dt><dd>Version {{ status.thresholds_version }} <span class="muted small">(diacare/clinical/thresholds.json)</span></dd>
+      <dt>Text recognition</dt>
+      <dd>{% if status.ocr.windows %}{{ badge('ok', 'Windows OCR') }} language {{ status.ocr.windows }}{% endif %}
+          {% if status.ocr.tesseract %}{{ badge('ok', 'Tesseract') }}{% endif %}
+          {% if not status.ocr.windows and not status.ocr.tesseract %}{{ badge('neutral', 'Not available') }} Patients type values in for photos and scans.{% endif %}</dd>
+      <dt>FHIR server</dt><dd><code>{{ status.fhir_url }}</code></dd>
+      <dt>Database</dt><dd>{{ (status.db_bytes / 1024)|round|int }} KB, SQLite {{ status.sqlite }}</dd>
+      <dt>Uploaded files</dt><dd>{{ (status.upload_bytes / 1024)|round|int }} KB</dd>
+      <dt>Data folder</dt><dd><code>{{ status.data_dir }}</code></dd>
+      <dt>Software</dt>
+      <dd>{{ app_name }} {{ app_version }}, Python {{ status.python }}{% for name, version in status.packages.items() %}, {{ name }} {{ version or 'not installed' }}{% endfor %}</dd>
+    </dl>
+    {% if demo_users %}
+    <form method="post" action="{{ url_for('admin.remove_demo') }}" class="section"
+          data-confirm="Remove every demo account and all of its data?">
+      {{ csrf() }}
+      <button class="btn btn-danger btn-small" type="submit">{{ icon('trash') }}Remove the demo accounts</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Latest activity</h2>
+      <a href="{{ url_for('admin.audit_log') }}">Audit log</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <tbody>
+          {% for row in recent %}
+          <tr><td class="when">{{ when(row.ts) }}</td><td>{{ row.action }}</td><td class="muted">{{ row.actor_label or 'not signed in' }}</td></tr>
+          {% else %}
+          <tr><td class="muted">Nothing recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

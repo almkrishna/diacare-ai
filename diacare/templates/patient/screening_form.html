@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field %}
+{% block title %}Run the screening model{% endblock %}
+
+{% macro range_help(key, extra='') -%}
+{{ extra }}{{ ' ' if extra }}Values in the training data ran from {{ features[key].min|num }} to {{ features[key].max|num }}{{ ' ' ~ features[key].unit if features[key].unit }}.
+{%- endmacro %}
+
+{% block content %}
+<a class="crumb" href="{{ url_for('patient.screening') }}">{{ icon('back') }}Screening</a>
+<div class="page-head">
+  <div>
+    <h1>Run the screening model</h1>
+    <p>Only age and BMI are required. Leave anything you have not had measured empty: a typical value is used
+      instead and the result tells you so.</p>
+  </div>
+</div>
+
+{% if profile.sex == 'male' %}
+<div class="alert alert-warning" role="note">{{ icon('alert') }}<span>The model was trained only on women. You can still
+  run it, but it has not been validated for men, so treat the score with extra caution.</span></div>
+{% endif %}
+
+<form method="post" class="card" novalidate>
+  {{ csrf() }}
+  <fieldset>
+    <legend>Required</legend>
+    <div class="form-grid">
+      {{ field('age', 'Age (years)', values.get('age', ''), errors=errors, required=True, help=range_help('age'), attrs={'inputmode': 'numeric'}) }}
+      {{ field('bmi', 'Body-mass index (kg/m²)', values.get('bmi', ''), errors=errors, required=True,
+               help=range_help('bmi', 'Filled in from your height and weight.'), attrs={'inputmode': 'decimal'}) }}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>If you have them</legend>
+    <div class="form-grid">
+      {{ field('glucose', 'Glucose 2 hours after a glucose drink (mg/dL)', values.get('glucose', ''), errors=errors,
+               help=range_help('glucose', 'From an oral glucose tolerance test (OGTT). Not a fasting value and not HbA1c. The strongest input.'), attrs={'inputmode': 'decimal'}) }}
+      {{ field('blood_pressure', 'Diastolic blood pressure (mmHg)', values.get('blood_pressure', ''), errors=errors,
+               help=range_help('blood_pressure', 'The lower of the two numbers.'), attrs={'inputmode': 'decimal'}) }}
+      {% if profile.sex != 'male' %}
+      {{ field('pregnancies', 'Number of pregnancies', values.get('pregnancies', ''), errors=errors,
+               help='Empty counts as none.', attrs={'inputmode': 'numeric'}) }}
+      {% endif %}
+    </div>
+  </fieldset>
+
+  <details>
+    <summary>Rarely known measurements</summary>
+    <div class="form-grid section">
+      {{ field('insulin', '2-hour serum insulin (µU/mL)', values.get('insulin', ''), errors=errors, help=range_help('insulin'), attrs={'inputmode': 'decimal'}) }}
+      {{ field('skin_thickness', 'Triceps skinfold thickness (mm)', values.get('skin_thickness', ''), errors=errors, help=range_help('skin_thickness'), attrs={'inputmode': 'decimal'}) }}
+      {{ field('pedigree', 'Diabetes pedigree function', values.get('pedigree', ''), errors=errors,
+               help=range_help('pedigree', 'A family-history score specific to the original study.'), attrs={'inputmode': 'decimal'}) }}
+    </div>
+  </details>
+
+  <div class="form-actions">
+    <button class="btn" type="submit">{{ icon('pulse') }}Calculate my score</button>
+    <a class="btn btn-secondary" href="{{ url_for('patient.screening') }}">Cancel</a>
+  </div>
+</form>
+
+<div class="notice section">
+  <strong>What this model is and is not</strong>
+  A logistic regression (version {{ model.version }}) trained on 768 women aged 21 or older of Pima Indian heritage.
+  On held-out test data it flagged {{ (100 * model.training.test_sensitivity)|round|int }} % of the people who had
+  diabetes and cleared {{ (100 * model.training.test_specificity)|round|int }} % of those who did not. It is a
+  screening aid and cannot diagnose. <a href="{{ url_for('main.model') }}">Read more</a>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+# Windows batch files only work with CRLF line endings. Store them exactly as they are,
+# so a clone or a ZIP download on any computer gets working files.
+*.bat -text
+
+# binary files
+*.apk binary
+*.png binary
+*.pdf binary
+*.keystore binary

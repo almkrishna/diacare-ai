@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, task_list, rec_card, disclaimer, empty %}
+{% block title %}My plan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My plan</h1>
+    <p>Recommendations come from fixed rules applied to your confirmed labs, screening and logs. Each one says why it is there.
+      A doctor in your care team can approve, adjust or withdraw them.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('patient.progress') }}">{{ icon('chart') }}Progress</a>
+  </div>
+</div>
+
+<section class="card" id="today">
+  <div class="card-head">
+    <h2>Today</h2>
+    {% set done = tasks|selectattr('done')|list|length %}
+    {% if tasks %}<span class="muted">{{ done }} of {{ tasks|length }} done</span>{% endif %}
+  </div>
+  {% if tasks %}
+  <progress class="meter" max="{{ tasks|length }}" value="{{ done }}">{{ done }} of {{ tasks|length }} tasks done</progress>
+  <div class="section">{{ task_list(tasks, 'plan') }}</div>
+  {% else %}
+  <p class="muted">No tasks for today.</p>
+  {% endif %}
+</section>
+
+{% for level, heading in [(1, 'Do first'), (2, 'Worth working on'), (3, 'Good to know')] %}
+  {% set group = recs|selectattr('priority', 'equalto', level)|list %}
+  {% if group %}
+<section class="section">
+  <h2>{{ heading }}</h2>
+  {% for rec in group %}
+  {{ rec_card(rec, categories) }}
+  {% endfor %}
+</section>
+  {% endif %}
+{% endfor %}
+
+{% if not recs %}
+<section class="card section">{{ empty('checklist', 'No recommendations at the moment.') }}</section>
+{% endif %}
+
+<div class="section">{{ disclaimer() }}</div>
+{% endblock %}

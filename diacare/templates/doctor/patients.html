@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, badge, band_badge, empty %}
+{% block title %}My patients{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My patients</h1>
+    <p>Patients who are assigned to you, or who gave you access. Those with results needing attention are listed first.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-row" role="search">
+  <div class="field">
+    <label for="q">Find by name</label>
+    <input id="q" name="q" type="search" value="{{ term }}" maxlength="60">
+  </div>
+  <button class="btn btn-secondary" type="submit">{{ icon('search') }}Search</button>
+  {% if term %}<a class="btn btn-ghost" href="{{ url_for('doctor.patients') }}">Clear</a>{% endif %}
+</form>
+
+<section class="card">
+  {% if people %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr><th scope="col">Patient</th><th scope="col">Lab results</th><th scope="col">Model score</th>
+          <th scope="col" class="num">BMI</th><th scope="col">Waiting for you</th></tr>
+      </thead>
+      <tbody>
+        {% for p in people %}
+        <tr>
+          <td><a href="{{ url_for('doctor.patient', patient_id=p.id) }}"><strong>{{ p.name }}</strong></a><br>
+            <span class="muted small nb">{{ p.age ~ ' years' if p.age is not none else 'Age not given' }}{{ ', ' ~ p.sex if p.sex }}</span></td>
+          <td>{{ band_badge(p.clinical.category, p.clinical.label) }}</td>
+          <td>{% if p.ml %}{{ band_badge(p.ml.risk_level, (100 * p.ml.probability)|round|int ~ ' %, ' ~ p.ml.risk_level) }}{% else %}<span class="muted">Not run</span>{% endif %}</td>
+          <td class="num">{{ p.bmi|num if p.bmi else '–' }}</td>
+          <td>
+            {% if p.pending %}{{ badge('warn', p.pending ~ ' to review') }}{% else %}<span class="muted">Nothing</span>{% endif %}
+            {% if p.unconfirmed %}<br><span class="muted small">{{ p.unconfirmed }} report{{ 's' if p.unconfirmed != 1 }} not yet confirmed by the patient</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif term %}
+  {{ empty('search', 'None of your patients matches that name.') }}
+  {% else %}
+  {{ empty('users', 'No patients are assigned to you yet. An administrator can assign them, or a patient can give you access from their Care team page.') }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,232 @@
+{
+  "model_type": "logistic_regression",
+  "version": "2026.12.22-lr",
+  "trained_at": "2026-12-22 00:53",
+  "intercept": -0.8765355977428557,
+  "threshold": 0.3013,
+  "high_threshold": 0.5012,
+  "features": [
+    {
+      "key": "pregnancies",
+      "label": "Number of pregnancies",
+      "unit": "",
+      "zero_is_missing": false,
+      "median": 3.0,
+      "mean": 3.8192182410423454,
+      "scale": 3.3114482165863706,
+      "coef": 0.38513702737685634,
+      "min": 0.0,
+      "max": 17.0
+    },
+    {
+      "key": "glucose",
+      "label": "Plasma glucose 2 h after a glucose drink (OGTT)",
+      "unit": "mg/dL",
+      "zero_is_missing": true,
+      "median": 117.0,
+      "mean": 121.67100977198697,
+      "scale": 29.979350764655695,
+      "coef": 1.204371812478178,
+      "min": 56.0,
+      "max": 199.0
+    },
+    {
+      "key": "blood_pressure",
+      "label": "Diastolic blood pressure",
+      "unit": "mmHg",
+      "zero_is_missing": true,
+      "median": 72.0,
+      "mean": 72.1400651465798,
+      "scale": 12.265119260910417,
+      "coef": -0.04976424095855716,
+      "min": 24.0,
+      "max": 122.0
+    },
+    {
+      "key": "skin_thickness",
+      "label": "Triceps skinfold thickness",
+      "unit": "mm",
+      "zero_is_missing": true,
+      "median": 29.0,
+      "mean": 29.042345276872965,
+      "scale": 8.884611281688805,
+      "coef": 0.022462653896529287,
+      "min": 7.0,
+      "max": 99.0
+    },
+    {
+      "key": "insulin",
+      "label": "2-hour serum insulin",
+      "unit": "µU/mL",
+      "zero_is_missing": true,
+      "median": 125.0,
+      "mean": 137.70521172638436,
+      "scale": 78.70059996835252,
+      "coef": -0.07502008831808367,
+      "min": 15.0,
+      "max": 744.0
+    },
+    {
+      "key": "bmi",
+      "label": "Body-mass index",
+      "unit": "kg/m²",
+      "zero_is_missing": true,
+      "median": 32.4,
+      "mean": 32.44820846905537,
+      "scale": 6.818562161484334,
+      "coef": 0.7037962853602489,
+      "min": 18.2,
+      "max": 67.1
+    },
+    {
+      "key": "pedigree",
+      "label": "Diabetes pedigree function (family history score)",
+      "unit": "",
+      "zero_is_missing": false,
+      "median": 0.3825,
+      "mean": 0.47742833876221474,
+      "scale": 0.3300311907747674,
+      "coef": 0.23635697881435416,
+      "min": 0.084,
+      "max": 2.329
+    },
+    {
+      "key": "age",
+      "label": "Age",
+      "unit": "years",
+      "zero_is_missing": false,
+      "median": 29.0,
+      "mean": 33.36644951140065,
+      "scale": 11.823797902547419,
+      "coef": 0.14614241644872136,
+      "min": 21.0,
+      "max": 81.0
+    }
+  ],
+  "training": {
+    "dataset": "Pima Indians Diabetes (NIDDK), 768 women aged 21+",
+    "n_train": 614,
+    "n_test": 154,
+    "regularisation_C": 10.0,
+    "target_sensitivity": 0.8,
+    "test_sensitivity": 0.7963,
+    "test_specificity": 0.71,
+    "test_roc_auc": 0.813,
+    "test_ppv": 0.5972,
+    "test_npv": 0.8659,
+    "high_band_specificity": 0.9025,
+    "scikit_learn": "1.10.0"
+  },
+  "limitations": [
+    "Trained on 768 women aged 21 or older of Pima Indian heritage (NIDDK, 1988). It has not been validated for men, for people under 21 or for other populations.",
+    "The glucose input is the 2-hour value of an oral glucose tolerance test, not a fasting value and not HbA1c.",
+    "The score reflects how common diabetes was in that study (about 35 %), which is far higher than in the general population, so it is a relative screening score and not a personal probability of disease.",
+    "It is a screening aid for an academic prototype. It does not diagnose and must not replace a laboratory test or a clinician's judgement."
+  ],
+  "reference_predictions": [
+    {
+      "inputs": {
+        "pregnancies": 7.0,
+        "glucose": 159.0,
+        "blood_pressure": 64.0,
+        "skin_thickness": null,
+        "insulin": null,
+        "bmi": 27.4,
+        "pedigree": 0.294,
+        "age": 40.0
+      },
+      "probability": 0.6148223246058437
+    },
+    {
+      "inputs": {
+        "pregnancies": 10.0,
+        "glucose": 68.0,
+        "blood_pressure": 106.0,
+        "skin_thickness": 23.0,
+        "insulin": 49.0,
+        "bmi": 35.5,
+        "pedigree": 0.285,
+        "age": 47.0
+      },
+      "probability": 0.11545112915262658
+    },
+    {
+      "inputs": {
+        "pregnancies": 2.0,
+        "glucose": 122.0,
+        "blood_pressure": 76.0,
+        "skin_thickness": 27.0,
+        "insulin": 200.0,
+        "bmi": 35.9,
+        "pedigree": 0.483,
+        "age": 26.0
+      },
+      "probability": 0.2919603266135745
+    },
+    {
+      "inputs": {
+        "pregnancies": 7.0,
+        "glucose": 114.0,
+        "blood_pressure": 64.0,
+        "skin_thickness": null,
+        "insulin": null,
+        "bmi": 27.4,
+        "pedigree": 0.732,
+        "age": 34.0
+      },
+      "probability": 0.24961755099237545
+    },
+    {
+      "inputs": {
+        "pregnancies": 2.0,
+        "glucose": 74.0,
+        "blood_pressure": null,
+        "skin_thickness": null,
+        "insulin": null,
+        "bmi": null,
+        "pedigree": 0.102,
+        "age": 22.0
+      },
+      "probability": 0.03213997466874587
+    },
+    {
+      "inputs": {
+        "pregnancies": 3.0,
+        "glucose": 100.0,
+        "blood_pressure": 68.0,
+        "skin_thickness": 23.0,
+        "insulin": 81.0,
+        "bmi": 31.6,
+        "pedigree": 0.949,
+        "age": 28.0
+      },
+      "probability": 0.16756359245283287
+    },
+    {
+      "inputs": {
+        "pregnancies": 8.0,
+        "glucose": 105.0,
+        "blood_pressure": 100.0,
+        "skin_thickness": 36.0,
+        "insulin": null,
+        "bmi": 43.3,
+        "pedigree": 0.239,
+        "age": 45.0
+      },
+      "probability": 0.48744650336156875
+    },
+    {
+      "inputs": {
+        "pregnancies": 8.0,
+        "glucose": 197.0,
+        "blood_pressure": 74.0,
+        "skin_thickness": null,
+        "insulin": null,
+        "bmi": 25.9,
+        "pedigree": 1.191,
+        "age": 39.0
+      },
+      "probability": 0.9272478113295906
+    }
+  ]
+}

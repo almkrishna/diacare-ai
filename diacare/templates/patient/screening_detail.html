@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, band_badge, ml_block, disclaimer %}
+{% block title %}Screening result{% endblock %}
+
+{% block content %}
+<a class="crumb" href="{{ url_for('patient.screening') }}">{{ icon('back') }}Screening</a>
+<div class="page-head">
+  <div>
+    <h1>{{ 'Screening model result' if row.kind == 'ml' else 'Lab-based screening' }}</h1>
+    <p>{{ row.created_at|datetime }} · {{ row.model_version }}</p>
+  </div>
+</div>
+
+{% if row.kind == 'ml' %}
+<div class="grid cols-2">
+  <section class="card">
+    {{ ml_block(row, result, chart) }}
+  </section>
+
+  <section class="card">
+    <h2>What this means</h2>
+    <div class="prose section">
+      {% set t = training %}
+      {% if row.risk_level == 'lower' %}
+      <p>Your score is below the level at which the model flags people. That is reassuring but not proof{% if t %}:
+        on the test data the model missed {{ (100 * (1 - t.test_sensitivity))|round|int }} % of the people who did
+        have diabetes{% endif %}.</p>
+      {% elif row.risk_level == 'elevated' %}
+      <p>Your score is above the level at which the model flags people for a closer look. A flag is a prompt to get a
+        lab test, not a result{% if t %}: on the test data {{ (100 * (1 - t.test_ppv))|round|int }} % of the people the
+        model flagged did not have diabetes, and false alarms are more common still where diabetes is rarer than it
+        was in that study{% endif %}.</p>
+      {% else %}
+      <p>Your score is in the highest band{% if t %}. In the training data, only
+        {{ (100 * (1 - t.high_band_specificity))|round|int }} % of the people without diabetes scored this high{% endif %}.
+        Please arrange a lab test soon.</p>
+      {% endif %}
+      <p>A blood test (HbA1c or fasting plasma glucose) answers the question far better than any score.
+        If you already have a confirmed lab result, it takes precedence over this score.</p>
+    </div>
+    <div class="form-actions">
+      <a class="btn" href="{{ url_for('patient.my_plan') }}">{{ icon('checklist') }}See my plan</a>
+      <a class="btn btn-secondary" href="{{ url_for('patient.reports') }}">Add a lab result</a>
+    </div>
+
+    <h3 class="section">Values used</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th scope="col">Measurement</th><th scope="col" class="num">Value</th><th scope="col">Effect</th></tr></thead>
+        <tbody>
+          {% for f in result.factors %}
+          <tr>
+            <td>{{ f.label }}</td>
+            <td class="num">{% if f.imputed %}<span class="muted">not provided, {{ f.value|num }} assumed</span>{% else %}{{ f.value|num }} {{ f.unit }}{% endif %}</td>
+            <td>{{ 'Raises the score' if f.contribution > 0.02 else 'Lowers the score' if f.contribution < -0.02 else 'Little effect' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% else %}
+<section class="card">
+  <p>{{ band_badge(result.category, result.label) }}</p>
+  <p>{{ result.summary }}</p>
+  {% if result.findings %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Confirmed result at the time</th><th scope="col">Where it fell</th></tr></thead>
+      <tbody>
+        {% for f in result.findings %}
+        <tr><td>{{ f.display }}</td><td>{{ band_badge(f.band, f.band|replace('_', ' ')|capitalize) }} {{ f.text }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="section">{{ disclaimer() }}</div>
+{% endblock %}

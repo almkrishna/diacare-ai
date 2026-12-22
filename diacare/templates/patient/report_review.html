@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, badge, test_select, unit_select %}
+{% block title %}Check the values{% endblock %}
+
+{% block content %}
+<a class="crumb" href="{{ url_for('patient.reports') }}">{{ icon('back') }}Reports and labs</a>
+<div class="page-head">
+  <div>
+    <h1>Check the values</h1>
+    <p>{{ report.original_name }} · added {{ report.uploaded_at|datetime }} ·
+      {{ badge('ok', 'Confirmed') if report.status == 'verified' else badge('warn', 'Needs your check') }}</p>
+  </div>
+  <div class="page-actions">
+    {% if report.stored_name %}
+    <a class="btn btn-secondary" href="{{ url_for('patient.report_file', report_id=report.id) }}" target="_blank" rel="noopener">{{ icon('file') }}Open the original</a>
+    {% endif %}
+    <form method="post" action="{{ url_for('patient.report_delete', report_id=report.id) }}" data-confirm="Delete this report and the values taken from it?">
+      {{ csrf() }}
+      <button class="btn btn-ghost" type="submit">{{ icon('trash') }}Delete</button>
+    </form>
+  </div>
+</div>
+
+{% if problem %}
+<div class="alert alert-error" role="alert">{{ icon('alert') }}<span>{{ problem }}</span></div>
+{% endif %}
+{% if report.extraction_note %}
+<div class="alert alert-info" role="note">{{ icon('info') }}<span>{{ report.extraction_note }}</span></div>
+{% endif %}
+
+<div class="grid review-grid align-start">
+  <section class="card">
+    <h2>Values</h2>
+    <p class="muted small">Compare each line with the report. Correct anything that was misread, tick Remove for
+      lines that are wrong, and use the empty lines to add what was missed.</p>
+    <form method="post" data-test-units='{{ test_units|tojson }}'>
+      {{ csrf() }}
+      <input type="hidden" name="rows" value="{{ rows|length }}">
+      <div class="lab-rows">
+      {% for row in rows %}
+      {% set i = loop.index0 %}
+      <div class="lab-row">
+        <div class="field{{ ' has-error' if row.error }}">
+          <label for="test_{{ i }}">Test</label>
+          {{ test_select('test_%d'|format(i), row.test, 'unit_%d'|format(i)) }}
+        </div>
+        <div class="field{{ ' has-error' if row.error }}">
+          <label for="value_{{ i }}">Result</label>
+          <input id="value_{{ i }}" name="value_{{ i }}" type="text" inputmode="decimal" value="{{ row.value }}">
+        </div>
+        <div class="field">
+          <label for="unit_{{ i }}">Unit</label>
+          {{ unit_select('unit_%d'|format(i), row.unit, units) }}
+        </div>
+        <div class="field">
+          <label for="date_{{ i }}">Sample date</label>
+          <input id="date_{{ i }}" name="date_{{ i }}" type="date" value="{{ row.date }}" max="{{ today_iso }}">
+        </div>
+        <div class="check">
+          <input type="checkbox" id="remove_{{ i }}" name="remove_{{ i }}" value="1"{{ ' checked' if row.remove }}>
+          <label for="remove_{{ i }}">Remove</label>
+        </div>
+        <input type="hidden" name="note_{{ i }}" value="{{ row.note }}">
+        {% if row.error %}
+        <p class="error-text row-note">{{ row.error }}</p>
+        {% elif row.note %}
+        <p class="muted row-note">{{ row.note }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="submit">{{ icon('check') }}Confirm these values</button>
+        <a class="btn btn-secondary" href="{{ url_for('patient.reports') }}">Not now</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>The report</h2>
+    {% if report.kind == 'upload' and report.mime in ('image/png', 'image/jpeg') %}
+    <p class="section"><img class="preview-img" src="{{ url_for('patient.report_file', report_id=report.id) }}" alt="The uploaded report"></p>
+    {% elif report.kind == 'upload' %}
+    <p class="section">Open the original PDF in a new tab to compare it with the values.</p>
+    {% endif %}
+    <p class="muted small">Read by: {{ 'nothing could be read automatically' if report.extraction_method == 'none' else report.extraction_method }}</p>
+    {% if report.extracted_text %}
+    <details{{ ' open' if report.kind == 'fhir' or report.mime == 'application/pdf' }}>
+      <summary>Text that was read</summary>
+      <pre class="extracted">{{ report.extracted_text }}</pre>
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

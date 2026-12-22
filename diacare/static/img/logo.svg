@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="DiaCare AI">
+  <rect width="48" height="48" rx="12" fill="#0e7490"/>
+  <path d="M24 9s10 10.800 10 18.500a10 10 0 0 1-20 0C14 19.800 24 9 24 9z" fill="#ffffff"/>
+  <path d="M17 28h4l2-5 3 9 2-4h3" fill="none" stroke="#0e7490" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

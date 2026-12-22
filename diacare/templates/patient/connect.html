@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, badge, empty %}
+{% block title %}Connect data{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Connect data</h1>
+    <p>Bring lab values in from another health-record system instead of typing them.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Import from a FHIR health record</h2>
+    {{ badge('ok', 'Available') }}
+    <p>FHIR is the standard hospitals use to exchange records. This installation is connected to a public test
+      server filled with <strong>synthetic patients</strong> (<code>{{ fhir_url }}</code>). It needs an internet connection.</p>
+  </div>
+  <form method="get" class="filter-row" role="search">
+    <div class="field">
+      <label for="name">Find a record by name</label>
+      <input id="name" name="name" type="search" value="{{ name }}" placeholder="for example Smith" maxlength="60" autocomplete="off">
+    </div>
+    <button class="btn" type="submit">{{ icon('search') }}Search</button>
+  </form>
+
+  {% if problem %}
+  <div class="alert alert-error" role="alert">{{ icon('alert') }}<span>{{ problem }}</span></div>
+  {% elif people is not none and not people %}
+  <p class="muted">No record on the test server matches "{{ name }}".</p>
+  {% elif people %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Name on the record</th><th scope="col">Born</th><th scope="col">Sex</th><th scope="col"><span class="sr-only">Import</span></th></tr></thead>
+      <tbody>
+        {% for p in people %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td class="nowrap">{{ p.birth_date|date if p.birth_date else '–' }}</td>
+          <td>{{ p.gender|capitalize if p.gender else '–' }}</td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('patient.fhir_import') }}" class="inline-form">
+              {{ csrf() }}
+              <input type="hidden" name="fhir_id" value="{{ p.id }}">
+              <input type="hidden" name="label" value="{{ p.name }}">
+              <button class="btn btn-secondary btn-small" type="submit">{{ icon('download') }}Import lab values</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small section">Imported values are shown to you first. Nothing is used until you confirm it.</p>
+  {% endif %}
+</section>
+
+<section class="card section">
+  <h2>Other connections</h2>
+  <div class="table-wrap section">
+    <table class="data">
+      <tbody>
+        <tr><td><strong>Glucose sensor (simulated)</strong><br><span class="muted small">A generated two-week trace for demonstration.</span></td>
+          <td>{{ badge('ok', 'Available') }}</td><td class="actions"><a href="{{ url_for('patient.glucose') }}">Open</a></td></tr>
+        <tr><td><strong>Dexcom sensor account</strong><br><span class="muted small">Needs a Dexcom developer account; never tested against the real service in the original project.</span></td>
+          <td>{{ badge('neutral', 'Not in this edition') }}</td><td></td></tr>
+        <tr><td><strong>ABDM (Ayushman Bharat Digital Mission)</strong><br><span class="muted small">Needs onboarding with the national health authority.</span></td>
+          <td>{{ badge('neutral', 'Not implemented') }}</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

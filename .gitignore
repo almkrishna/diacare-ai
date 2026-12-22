@@ -1,0 +1,22 @@
+# private Python environment and caches (recreated by start_pc_only.bat)
+.venv/
+__pycache__/
+*.pyc
+
+# this installation's data: database, uploaded reports, session key
+instance/
+
+# offline package bundle (recreated by scripts\make_offline_bundle.bat)
+wheels/
+
+# local settings and editor files
+.env
+.vscode/
+.idea/
+
+# Android build tools downloaded by scripts\build_apk.bat (about 530 MB) and build leftovers
+android/.tools/
+android/build/
+
+# the key that signs the Android app: every copy of the project makes its own on the first build
+android/debug.keystore

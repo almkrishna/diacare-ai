@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Forgot your password{% endblock %}
+
+{% block public %}
+<div class="card">
+  <h1>Forgot your password?</h1>
+  <p class="section">This installation does not send e-mail, so it cannot mail you a reset link.</p>
+  <p><strong>Ask the administrator to reset your password.</strong> They will give you a temporary password, and you
+    will be asked to choose a new one the first time you sign in.</p>
+  <p class="muted small">If you are the administrator and are locked out, run <code>scripts\manage.bat reset-password --email your@address</code>
+    in the DiaCare folder on the computer that runs it.</p>
+  <div class="form-actions">
+    <a class="btn btn-secondary" href="{{ url_for('auth.login') }}">{{ icon('back') }}Back to sign in</a>
+  </div>
+</div>
+{% endblock %}

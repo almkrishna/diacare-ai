@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, chart, badge %}
+{% block title %}Model and evidence{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Model and evidence</h1>
+    <p>How the screening model was built, how well it did on data it had never seen, and where it should not be trusted.</p>
+  </div>
+</div>
+
+{% if problem %}
+<div class="alert alert-error" role="alert">{{ icon('alert') }}<span>{{ problem }}</span></div>
+{% else %}
+
+{% set t = evaluation.test if evaluation else none %}
+<div class="grid cols-4">
+  <div class="card stat">
+    <span class="stat-label">Sensitivity on test data</span>
+    <span class="stat-value">{{ (100 * model.training.test_sensitivity)|round|int }}<small> %</small></span>
+    <span class="stat-sub">Share of people with diabetes that the model flagged{% if t %}. 95 % interval {{ (100 * t.ci.sensitivity[0])|round|int }} to {{ (100 * t.ci.sensitivity[1])|round|int }} %{% endif %}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Specificity on test data</span>
+    <span class="stat-value">{{ (100 * model.training.test_specificity)|round|int }}<small> %</small></span>
+    <span class="stat-sub">Share of people without diabetes that it cleared{% if t %}. 95 % interval {{ (100 * t.ci.specificity[0])|round|int }} to {{ (100 * t.ci.specificity[1])|round|int }} %{% endif %}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">ROC-AUC on test data</span>
+    <span class="stat-value">{{ '%.2f'|format(model.training.test_roc_auc) }}</span>
+    <span class="stat-sub">1.00 is perfect, 0.50 is chance{% if t %}. 95 % interval {{ '%.2f'|format(t.ci.roc_auc[0]) }} to {{ '%.2f'|format(t.ci.roc_auc[1]) }}{% endif %}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Decision threshold</span>
+    <span class="stat-value">{{ (100 * model.threshold)|round|int }}<small> %</small></span>
+    <span class="stat-sub">Scores at or above this are flagged; {{ (100 * model.high_threshold)|round|int }} % or more is shown as high</span>
+  </div>
+</div>
+
+<section class="card section">
+  <h2>Where it should not be trusted</h2>
+  <ul class="prose section">
+    {% for item in model.limitations %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+</section>
+
+{% if evaluation %}
+<div class="grid cols-2 section">
+  <section class="card">
+    {{ chart(figures.comparison, "Five model families compared",
+             "Mean ROC-AUC over 5 outer folds of nested cross-validation on the training data. The deployed model is highlighted.") }}
+    <p class="muted small section">{{ evaluation.selection.explanation }}</p>
+  </section>
+  <section class="card">
+    {{ chart(figures.roc, "ROC curve on the held-out test set",
+             "True-positive rate against false-positive rate, across all thresholds") }}
+  </section>
+</div>
+
+<div class="grid cols-2 section">
+  <section class="card">
+    <h2>Test results at the threshold</h2>
+    <p class="muted small">{{ t.n }} people the model never saw during training or tuning.</p>
+    <div class="table-wrap section">
+      <table class="data">
+        <thead><tr><th scope="col"><span class="sr-only">What was true</span></th><th scope="col" class="num">Model flagged</th><th scope="col" class="num">Model did not flag</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Had diabetes</th><td class="num">{{ t.tp }} <span class="muted small">caught</span></td><td class="num">{{ t.fn }} <span class="muted small">missed</span></td></tr>
+          <tr><th scope="row">Did not have diabetes</th><td class="num">{{ t.fp }} <span class="muted small">false alarms</span></td><td class="num">{{ t.tn }} <span class="muted small">cleared</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <dl class="dl section">
+      <dt>Of those flagged</dt><dd>{{ (100 * t.ppv)|round|int }} % had diabetes (positive predictive value)</dd>
+      <dt>Of those not flagged</dt><dd>{{ (100 * t.npv)|round|int }} % did not have diabetes (negative predictive value)</dd>
+      <dt>Accuracy</dt><dd>{{ (100 * t.accuracy)|round|int }} %</dd>
+      <dt>F1 score</dt><dd>{{ '%.2f'|format(t.f1) }}</dd>
+      <dt>Brier score</dt><dd>{{ '%.3f'|format(t.brier) }} (lower is better)</dd>
+    </dl>
+    <p class="muted small section">The threshold was chosen on the training data to catch at least
+      {{ (100 * evaluation.threshold.target_sensitivity)|round|int }} % of cases, because a screening tool should miss
+      few. The price is more false alarms. Predictive values depend on how common diabetes is: in this study it was
+      {{ (100 * evaluation.dataset.prevalence)|round|int }} %, far higher than in the general population.</p>
+  </section>
+
+  <section class="card">
+    {{ chart(figures.coefficients, "What the model weighs",
+             "Coefficient per standard deviation of each measurement. Glucose and BMI dominate.") }}
+  </section>
+</div>
+
+<section class="card section">
+  <h2>The data</h2>
+  <p class="section">{{ evaluation.dataset.n }} women aged 21 or older of Pima Indian heritage, of whom
+    {{ evaluation.dataset.positives }} ({{ (100 * evaluation.dataset.prevalence)|round|int }} %) had diabetes.
+    Source: {{ evaluation.dataset.source }}. {{ evaluation.split.n_train }} rows were used for training and
+    {{ evaluation.split.n_test }} were held out for the final test.</p>
+  <div class="grid cols-2 section">
+    <div>
+      {{ chart(figures.missing, "Measurements that were often not taken",
+               "Share of rows with no value. Missing values are filled with the training median.") }}
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th scope="col">Measurement</th><th scope="col" class="num">Median, diabetes</th><th scope="col" class="num">Median, no diabetes</th></tr></thead>
+        <tbody>
+          {% for f in evaluation.eda %}
+          <tr><td>{{ f.label }}{{ ' (' ~ f.unit ~ ')' if f.unit }}</td><td class="num">{{ f.median_diabetes|num(2) }}</td><td class="num">{{ f.median_no_diabetes|num(2) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="card section">
+  <h2>How it is deployed</h2>
+  <div class="prose section">
+    <p>The trained model is exported as plain numbers (<code>ml/model/model.json</code>, version {{ model.version }},
+      trained {{ model.trained_at }}). The app computes scores with ordinary arithmetic, so it runs without any
+      machine-learning library, and the training script checks that this arithmetic reproduces scikit-learn's
+      probabilities on every test row.</p>
+    <p>Each score is explained exactly: a measurement's effect is its coefficient times how far the value is from the
+      training average. To retrain, run <code>scripts\train_model.bat</code>; the full report is written to
+      <code>ml/model/EVALUATION.md</code>.</p>
+  </div>
+</section>
+{% else %}
+<section class="card section">
+  <p class="muted">The detailed evaluation file is missing. Run <code>scripts\train_model.bat</code> to regenerate it.</p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

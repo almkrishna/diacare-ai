@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DiaCare AI</string>
+
+    <string name="connect_title">Connect to DiaCare AI</string>
+    <string name="connect_text">DiaCare AI runs on a computer. This app shows it on your phone.\n\nOn the computer, double-click start_pc_and_phone.bat. Connect this phone to the same Wi-Fi, then find the computer or type the address it prints.</string>
+    <string name="address_label">Address of the computer</string>
+    <string name="address_hint">192.168.1.20:8000</string>
+    <string name="connect">Connect</string>
+    <string name="find">Find it on this Wi-Fi</string>
+    <string name="cancel_search">Stop searching</string>
+    <string name="connect_note">The connection is plain http on your local network. Use it for demonstrations, not with real patient data.</string>
+
+    <string name="bad_address">That does not look like an address. Type something like 192.168.1.20:8000</string>
+    <string name="connecting">Trying %1$s …</string>
+    <string name="no_answer">DiaCare AI did not answer at %1$s. Check that it is running on the computer with start_pc_and_phone.bat and that this phone is on the same Wi-Fi.</string>
+    <string name="searching">Searching %1$d addresses on this Wi-Fi …</string>
+    <string name="not_found">No computer running DiaCare AI was found on this Wi-Fi. Check that start_pc_and_phone.bat is running and that Windows Firewall allows Python on private networks, or type the address.</string>
+    <string name="no_wifi">This phone is not on a Wi-Fi network. Connect it to the same Wi-Fi as the computer first.</string>
+    <string name="found">Found DiaCare AI at %1$s</string>
+
+    <string name="error_title">Cannot reach DiaCare AI</string>
+    <string name="error_text">Nothing answered at %1$s.\n\nCheck that DiaCare AI is still running on the computer (start_pc_and_phone.bat) and that this phone is on the same Wi-Fi.</string>
+    <string name="retry">Try again</string>
+    <string name="change_server">Change computer</string>
+
+    <string name="choose_report">Add a report</string>
+    <string name="no_picker">No app on this phone can choose a file.</string>
+    <string name="downloading">Downloading %1$s. It will be in your Downloads.</string>
+    <string name="download_failed">The file could not be downloaded.</string>
+    <string name="no_browser">No app on this phone can open that link.</string>
+</resources>

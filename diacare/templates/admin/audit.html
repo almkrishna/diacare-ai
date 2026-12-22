@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty, when %}
+{% block title %}Audit log{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p>Sign-ins, record views by doctors, reviews and administrative changes. {{ total }} entr{{ 'y' if total == 1 else 'ies' }}.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-row">
+  <div class="field">
+    <label for="action">Kind of action</label>
+    <select id="action" name="action">
+      <option value="">All</option>
+      {% for g_ in groups %}<option value="{{ g_ }}"{{ ' selected' if action == g_ }}>{{ g_ }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="who">Who (e-mail contains)</label>
+    <input id="who" name="who" type="search" value="{{ who }}" maxlength="60">
+  </div>
+  <button class="btn btn-secondary" type="submit">{{ icon('search') }}Filter</button>
+</form>
+
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">On</th><th scope="col">Detail</th><th scope="col">From</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="when">{{ when(row.ts) }}</td>
+          <td>{{ row.actor_label or 'not signed in' }}</td>
+          <td>{{ row.action }}</td>
+          <td>{{ row.target or '' }}</td>
+          <td class="muted">{{ row.detail or '' }}</td>
+          <td class="muted">{{ row.ip or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty('clipboard', 'No entries match.') }}
+  {% endif %}
+</section>
+
+{% if pages > 1 %}
+<nav class="split section" aria-label="Pages">
+  {% if page > 1 %}<a class="btn btn-secondary btn-small" href="{{ url_for('admin.audit_log', page=page - 1, action=action, who=who) }}">{{ icon('back') }}Newer</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-secondary btn-small" href="{{ url_for('admin.audit_log', page=page + 1, action=action, who=who) }}">Older</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

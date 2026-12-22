@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, badge, test_select, unit_select, empty %}
+{% block title %}Reports and labs{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Reports and labs</h1>
+    <p>Upload a lab report, check the values read from it, and confirm them. Only values you have confirmed are used for screening.</p>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Upload a report</h2>
+    <form method="post" action="{{ url_for('patient.report_upload') }}" enctype="multipart/form-data" class="section">
+      {{ csrf() }}
+      <div class="field">
+        <label for="file">Report file</label>
+        <input id="file" name="file" type="file" required aria-describedby="file-hint"
+               accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+        <p class="help" id="file-hint">PDF, JPG or PNG, up to {{ max_mb }} MB.
+          {% if ocr.windows %}Photos and scans are read with the text recognition built into Windows.
+          {% elif ocr.tesseract %}Photos and scans are read with Tesseract.
+          {% else %}Text recognition is not available on this computer, so for photos and scans you type the values in yourself.{% endif %}
+        </p>
+      </div>
+      <button class="btn" type="submit">{{ icon('upload') }}Upload and read</button>
+    </form>
+  </section>
+
+  <section class="card" id="add-value">
+    <h2>Add a value by hand</h2>
+    <form method="post" action="{{ url_for('patient.lab_add') }}" class="section" data-test-units='{{ test_units|tojson }}'>
+      {{ csrf() }}
+      <div class="form-grid">
+        <div class="field"><label for="test">Test</label>{{ test_select('test', '', 'unit') }}</div>
+        <div class="field"><label for="value">Result</label><input id="value" name="value" type="text" inputmode="decimal" required></div>
+        <div class="field"><label for="unit">Unit</label>{{ unit_select('unit', '', units) }}</div>
+        <div class="field"><label for="date">Sample date</label><input id="date" name="date" type="date" value="{{ today_iso }}" max="{{ today_iso }}" required></div>
+      </div>
+      <p class="help">For blood pressure, add the systolic and the diastolic value as two entries.</p>
+      <div class="form-actions"><button class="btn btn-secondary" type="submit">{{ icon('plus') }}Add value</button></div>
+    </form>
+  </section>
+</div>
+
+<section class="card section">
+  <h2>Your reports</h2>
+  {% if reports %}
+  <div class="table-wrap section">
+    <table class="data">
+      <thead><tr><th scope="col">Report</th><th scope="col">Added</th><th scope="col">Read by</th><th scope="col" class="num">Values</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td><a href="{{ url_for('patient.report_review', report_id=r.id) }}">{{ r.original_name }}</a></td>
+          <td class="nowrap">{{ r.uploaded_at|date }}</td>
+          <td>{{ 'not read' if r.extraction_method == 'none' else r.extraction_method }}</td>
+          <td class="num">{{ r.n_values }}</td>
+          <td>{{ badge('ok', 'Confirmed') if r.status == 'verified' else badge('warn', 'Needs your check') }}</td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('patient.report_delete', report_id=r.id) }}" class="inline-form"
+                  data-confirm="Delete this report and the values taken from it?">
+              {{ csrf() }}
+              <button class="btn btn-ghost btn-small" type="submit">{{ icon('trash') }}<span class="sr-only">Delete {{ r.original_name }}</span></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty('file', 'No reports yet. Upload one above, or try the sample report in the samples folder of the project.') }}
+  {% endif %}
+</section>
+
+<section class="card section" id="values">
+  <h2>Confirmed values</h2>
+  {% if values %}
+  <div class="table-wrap section">
+    <table class="data">
+      <thead><tr><th scope="col">Test</th><th scope="col" class="num">Result</th><th scope="col">Sample date</th><th scope="col">Source</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for v in values %}
+        <tr>
+          <td>{{ tests[v.test_code].short }}</td>
+          <td class="num">{{ v.value|num(2) }} {{ v.unit }}
+            {% if v.original_unit and v.original_unit != v.unit %}<span class="muted small">({{ v.original_value|num(2) }} {{ v.original_unit }})</span>{% endif %}</td>
+          <td class="nowrap">{{ v.measured_on|date }}</td>
+          <td>{{ {'report': 'Uploaded report', 'manual': 'Typed in', 'fhir': 'FHIR import'}[v.source] }}</td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('patient.lab_delete', value_id=v.id) }}" class="inline-form" data-confirm="Delete this value?">
+              {{ csrf() }}
+              <button class="btn btn-ghost btn-small" type="submit">{{ icon('trash') }}<span class="sr-only">Delete {{ tests[v.test_code].short }} of {{ v.measured_on|date }}</span></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty('pulse', 'No confirmed values yet.') }}
+  {% endif %}
+</section>
+{% endblock %}

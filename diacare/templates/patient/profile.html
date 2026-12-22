@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field, select %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Profile</h1>
+    <p>These details feed the screening and make the recommendations fit you.{% if bmi %} Your BMI is currently {{ bmi|num }} kg/m².{% endif %}</p>
+  </div>
+</div>
+
+<form method="post" class="card" novalidate>
+  {{ csrf() }}
+  <fieldset>
+    <legend>About you</legend>
+    <div class="form-grid">
+      {{ field('full_name', 'Name', values.get('full_name', ''), errors=errors, required=True, attrs={'autocomplete': 'name', 'maxlength': 80}) }}
+      {{ field('date_of_birth', 'Date of birth', values.get('date_of_birth') or '', type='date', errors=errors, attrs={'max': today_iso}) }}
+      {{ select('sex', 'Sex', choices.sex, values.get('sex') or '', errors=errors, help='The screening model was trained on women only.') }}
+      {{ field('phone', 'Phone', values.get('phone') or '', type='text', errors=errors, attrs={'autocomplete': 'tel', 'maxlength': 30}) }}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Body and health</legend>
+    <div class="form-grid">
+      {{ field('height_cm', 'Height (cm)', values.get('height_cm') or '', type='text', errors=errors, attrs={'inputmode': 'decimal'}) }}
+      {{ field('weight_kg', 'Weight (kg)', values.get('weight_kg') or '', type='text', errors=errors, attrs={'inputmode': 'decimal'}) }}
+      {{ field('pregnancies', 'Number of pregnancies', values.get('pregnancies') if values.get('pregnancies') is not none else '', type='text', errors=errors,
+               help='Used by the screening model. Leave empty if it does not apply.', attrs={'inputmode': 'numeric'}, wrap_id='pregnancies-field') }}
+      {{ select('family_history', 'Diabetes in the family', choices.family_history, values.get('family_history') or '', errors=errors) }}
+      {{ select('known_condition', 'Have you been told you have', choices.known_condition, values.get('known_condition') or '', errors=errors) }}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Preferences for your plan</legend>
+    <div class="form-grid">
+      {{ select('diet_type', 'How you eat', choices.diet_type, values.get('diet_type') or '', errors=errors) }}
+      {{ field('foods_to_avoid', 'Foods you avoid', values.get('foods_to_avoid') or '', errors=errors, help='Allergies or foods you do not eat.', attrs={'maxlength': 200}) }}
+      {{ field('preferred_activity', 'Activity you like', values.get('preferred_activity') or '', errors=errors, help='For example brisk walking, cycling or yoga.', attrs={'maxlength': 60}) }}
+      {{ field('activity_goal_min', 'Weekly activity goal (minutes)', values.get('activity_goal_min') or '', type='text', errors=errors, help='Leave empty for the usual 150 minutes.', attrs={'inputmode': 'numeric'}) }}
+      {{ field('sleep_goal_hours', 'Sleep goal (hours a night)', values.get('sleep_goal_hours') or '', type='text', errors=errors, attrs={'inputmode': 'decimal'}) }}
+      {{ field('target_weight_kg', 'Target weight (kg)', values.get('target_weight_kg') or '', type='text', errors=errors, attrs={'inputmode': 'decimal'}) }}
+    </div>
+  </fieldset>
+
+  <div class="form-actions">
+    <button class="btn" type="submit">Save profile</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, badge, when %}
+{% block title %}{{ person.full_name }}{% endblock %}
+
+{% macro action(name, label, style='btn-secondary', confirm=None, ic=None) %}
+<form method="post" action="{{ url_for('admin.user_action', user_id=person.id, action=name) }}" class="inline-form"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  {{ csrf() }}
+  <button class="btn {{ style }} btn-small" type="submit">{{ icon(ic) if ic }}{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<a class="crumb" href="{{ url_for('admin.users') }}">{{ icon('back') }}Users</a>
+<div class="page-head">
+  <div>
+    <h1>{{ person.full_name }}</h1>
+    <p>{{ person.email }}{% if is_self %} · this is you{% endif %}</p>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Account</h2>
+    <dl class="dl section">
+      <dt>Role</dt><dd>{{ {'patient': 'Patient', 'doctor': 'Doctor', 'admin': 'Administrator'}[person.role] }}{% if person.is_demo %} (demo account){% endif %}</dd>
+      <dt>Status</dt>
+      <dd>{{ badge('ok', 'Active') if person.is_active else badge('neutral', 'Deactivated') }}
+        {% if person.locked_until and person.locked_until > now %}{{ badge('bad', 'Locked until ' ~ person.locked_until|datetime) }}{% endif %}
+        {% if person.must_change_password %}{{ badge('info', 'Must change password') }}{% endif %}</dd>
+      <dt>Created</dt><dd>{{ person.created_at|datetime }}</dd>
+      <dt>Last sign-in</dt><dd>{{ person.last_login_at|datetime if person.last_login_at else 'Never' }}</dd>
+      <dt>Wrong passwords</dt><dd>{{ person.failed_logins }} in a row</dd>
+    </dl>
+    <div class="form-actions section">
+      {% if is_self %}
+      <a class="btn btn-secondary btn-small" href="{{ url_for('auth.account') }}">Change my password</a>
+      {% else %}
+      {{ action('reset-password', 'Reset password', confirm='Give ' ~ person.full_name ~ ' a new temporary password? Their current password stops working.') }}
+      {% endif %}
+      {% if person.locked_until and person.locked_until > now %}{{ action('unlock', 'Unlock') }}{% endif %}
+      {% if not is_self %}
+      {{ action('toggle', 'Deactivate' if person.is_active else 'Activate',
+                confirm=('Deactivate this account? They will be signed out and cannot sign in.' if person.is_active else None)) }}
+      {{ action('delete', 'Delete account', style='btn-danger', ic='trash',
+                confirm='Delete ' ~ person.full_name ~ ' and all of their data for good? This cannot be undone.') }}
+      {% endif %}
+    </div>
+    <p class="muted small section">Administrators cannot open patients' health records. Only the patient and the
+      doctors in their care team can.</p>
+  </section>
+
+  <section class="card">
+    <h2>Care assignments</h2>
+    {% if assignments %}
+    <div class="table-wrap section">
+      <table class="data">
+        <thead><tr><th scope="col">Patient</th><th scope="col">Doctor</th></tr></thead>
+        <tbody>
+          {% for a in assignments %}
+          <tr><td>{{ a.patient }}</td><td>{{ a.doctor }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted section">None.</p>
+    {% endif %}
+    <p class="section"><a href="{{ url_for('admin.assignments') }}">Manage care assignments</a></p>
+  </section>
+</div>
+
+<section class="card section">
+  <h2>Recent activity by this account</h2>
+  <div class="table-wrap section">
+    <table class="data">
+      <thead><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col">On</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+        {% for row in activity %}
+        <tr><td class="when">{{ when(row.ts) }}</td><td>{{ row.action }}</td><td>{{ row.target or '' }}</td><td class="muted">{{ row.detail or '' }}</td></tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">Nothing recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

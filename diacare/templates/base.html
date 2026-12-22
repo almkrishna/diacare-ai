@@ -1,0 +1,81 @@
+{% from "_macros.html" import icon, csrf %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+{% macro flashes() %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="alert alert-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">
+    {{ icon('check' if category == 'success' else 'info' if category == 'info' else 'alert') }}
+    <span>{{ message }}</span>
+  </div>
+  {% endfor %}
+{% endmacro %}
+
+{% if current_user %}
+<header class="topbar">
+  <button class="icon-btn" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Menu">{{ icon('menu') }}</button>
+  <a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">{{ app_name }}</a>
+</header>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">{{ app_name }}</a>
+    <nav aria-label="Main">
+      <ul>
+        {% for endpoint, label, ic in nav_items %}
+        <li><a href="{{ url_for(endpoint) }}"{% if active_nav == endpoint %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a></li>
+        {% endfor %}
+      </ul>
+      <ul class="nav-secondary">
+        {% for endpoint, label, ic in common_nav %}
+        <li><a href="{{ url_for(endpoint) }}"{% if active_nav == endpoint %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="who">
+        <strong>{{ current_user.full_name }}</strong>
+        <span>{{ {'patient': 'Patient', 'doctor': 'Doctor', 'admin': 'Administrator'}[current_user.role] }}{% if current_user.is_demo %} · demo account{% endif %}</span>
+      </div>
+      <div class="foot-actions">
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          {{ csrf() }}
+          <button class="btn btn-secondary btn-small btn-block" type="submit">{{ icon('logout') }}Sign out</button>
+        </form>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark">{{ icon('theme') }}</button>
+      </div>
+      {% if in_app %}
+      <a class="small" href="diacare://server">Change computer</a>
+      {% endif %}
+    </div>
+  </aside>
+  <div class="nav-scrim" data-nav-toggle></div>
+  <main class="main" id="main" tabindex="-1">
+    {{ flashes() }}
+    {% block content %}{% endblock %}
+    <p class="foot">{{ app_name }} is an academic decision-support prototype. It is a screening aid, not a diagnosis, and it does not replace a doctor.</p>
+  </main>
+</div>
+{% else %}
+<main class="public" id="main" tabindex="-1">
+  <div class="auth {% block public_class %}{% endblock %}">
+    <a class="brand" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">{{ app_name }}</a>
+    {{ flashes() }}
+    {% block public %}{% endblock %}
+  </div>
+</main>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}" defer></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}?v={{ app_version }}" defer></script>
+</body>
+</html>

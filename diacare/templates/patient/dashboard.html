@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, band_badge, chart, task_list, rec_card, notes_list %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hello, {{ current_user.full_name.split(' ')[0] }}</h1>
+    <p>Your screening status and today's plan.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('patient.summary_pdf') }}">{{ icon('download') }}Summary PDF</a>
+  </div>
+</div>
+
+{% if todo %}
+<section class="card" aria-labelledby="next-steps">
+  <h2 id="next-steps">Next steps</h2>
+  <ul class="todo section">
+    {% for title, text, link, action in todo %}
+    <li>
+      <div><strong>{{ title }}</strong><span>{{ text }}</span></div>
+      <a class="btn btn-small" href="{{ link }}">{{ action }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="grid cols-4 section">
+  <div class="card stat">
+    <span class="stat-label">Lab results</span>
+    <span>{{ band_badge(clinical.category, clinical.label) }}</span>
+    <span class="stat-sub">
+      {% if clinical.findings %}From {{ clinical.findings|length }} confirmed result{{ 's' if clinical.findings|length != 1 }}.
+      {% else %}No recent confirmed result.{% endif %}
+      <a href="{{ url_for('patient.screening') }}">Details</a>
+    </span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Screening model score</span>
+    {% if ml %}
+    <span class="stat-value">{{ (100 * ml.probability)|round|int }}<small> %</small></span>
+    <span>{{ band_badge(ml.risk_level, {'lower': 'Lower likelihood', 'elevated': 'Elevated likelihood', 'high': 'High likelihood'}[ml.risk_level]) }}</span>
+    {% else %}
+    <span class="stat-value">–</span>
+    <span class="stat-sub"><a href="{{ url_for('patient.screening_ml') }}">Run the screening</a></span>
+    {% endif %}
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Body-mass index</span>
+    {% set bmi_item = clinical.other|selectattr('key', 'equalto', 'bmi')|first %}
+    {% if bmi %}
+    <span class="stat-value">{{ bmi|num }}<small> kg/m²</small></span>
+    <span class="stat-sub">{{ bmi_item.text if bmi_item }}</span>
+    {% else %}
+    <span class="stat-value">–</span>
+    <span class="stat-sub"><a href="{{ url_for('patient.profile') }}">Add height and weight</a></span>
+    {% endif %}
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Active minutes, last 7 days</span>
+    <span class="stat-value">{{ stats.active_minutes }}<small> of {{ goal }}</small></span>
+    <progress class="meter" max="{{ goal }}" value="{{ [stats.active_minutes, goal]|min }}">{{ stats.active_minutes }} of {{ goal }} minutes</progress>
+  </div>
+</div>
+
+<div class="grid cols-2 section">
+  <section class="card">
+    <div class="card-head">
+      <h2>Today's tasks</h2>
+      <a href="{{ url_for('patient.my_plan') }}">Open my plan</a>
+    </div>
+    {% if tasks %}
+    {{ task_list(tasks, 'dashboard') }}
+    {% else %}
+    <p class="muted">No tasks for today.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Top recommendations</h2>
+      <a href="{{ url_for('patient.my_plan') }}">See all</a>
+    </div>
+    {% for rec in recs %}
+    <div class="note">
+      <strong>{{ rec.title }}</strong>
+      <p class="muted small">{{ rec.rationale|truncate(150) }}</p>
+    </div>
+    {% else %}
+    <p class="muted">Nothing to recommend yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<div class="grid cols-2 section">
+  <section class="card">
+    {% if weight_chart %}
+    {{ chart(weight_chart, "Weight", "Last 90 days, in kilograms") }}
+    {% else %}
+    <h2>Weight</h2>
+    <p class="muted section">Log your weight on two different days to see the trend here.</p>
+    <a class="btn btn-secondary btn-small" href="{{ url_for('patient.lifestyle', tab='weight') }}">Log weight</a>
+    {% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>Messages from your care team</h2>
+      <a href="{{ url_for('patient.care_team') }}">Care team</a>
+    </div>
+    {{ notes_list(notes) }}
+  </section>
+</div>
+{% endblock %}

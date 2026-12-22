@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, notes_list, empty %}
+{% block title %}Care team{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Care team</h1>
+    <p>Doctors listed here can see your profile, reports, screenings, logs and plan, and can review your recommendations.
+      You can withdraw access at any time.</p>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Doctors with access</h2>
+    {% if team %}
+    <div class="table-wrap section">
+      <table class="data">
+        <thead><tr><th scope="col">Doctor</th><th scope="col">Since</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          {% for d in team %}
+          <tr>
+            <td>{{ d.full_name }}<br><span class="muted small">{{ d.email }}</span></td>
+            <td class="nowrap">{{ d.created_at|date }}</td>
+            <td class="actions">
+              <form method="post" action="{{ url_for('patient.care_team_remove', assignment_id=d.id) }}" class="inline-form"
+                    data-confirm="Stop {{ d.full_name }} from seeing your records?">
+                {{ csrf() }}
+                <button class="btn btn-ghost btn-small" type="submit">Withdraw access</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    {{ empty('users', 'No doctor can see your records yet.') }}
+    {% endif %}
+
+    {% if available %}
+    <form method="post" action="{{ url_for('patient.care_team_add') }}" class="filter-row section">
+      {{ csrf() }}
+      <div class="field">
+        <label for="doctor_id">Give a doctor access</label>
+        <select id="doctor_id" name="doctor_id" required>
+          <option value="">Choose a doctor…</option>
+          {% for d in available %}
+          <option value="{{ d.id }}">{{ d.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-secondary" type="submit">{{ icon('plus') }}Give access</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card" id="messages">
+    <h2>Messages</h2>
+    <form method="post" action="{{ url_for('patient.care_team_note') }}" class="section">
+      {{ csrf() }}
+      <div class="field">
+        <label for="body">Write to your care team</label>
+        <textarea id="body" name="body" maxlength="2000" required></textarea>
+        <p class="help">Not for emergencies. Doctors read this when they next open your record.</p>
+      </div>
+      <button class="btn btn-secondary" type="submit">Send</button>
+    </form>
+    <div class="section">{{ notes_list(notes) }}</div>
+  </section>
+</div>
+{% endblock %}

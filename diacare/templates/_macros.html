@@ -1,0 +1,231 @@
+{# Shared building blocks. Import with: {% from "_macros.html" import icon, csrf, field, ... %} #}
+
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='img/icons.svg') }}#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{# A date with its time for a table cell: on a narrow screen it may break between the two, never inside either. #}
+{% macro when(value) -%}
+{%- set text = value|datetime -%}
+{%- set cut = text.rfind(', ') -%}
+{%- if cut > 0 %}<span class="nb">{{ text[:cut + 1] }}</span> <span class="nb">{{ text[cut + 2:] }}</span>{% else %}<span class="nb">{{ text }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro badge(kind, text) -%}
+<span class="badge badge-{{ kind }}">{{ text }}</span>
+{%- endmacro %}
+
+{# band: a clinical band or risk level such as normal, prediabetes, high. The text always says what the colour means. #}
+{% macro band_badge(band, text) -%}
+{{ badge(band_kind.get(band, 'neutral'), text) }}
+{%- endmacro %}
+
+{# wrap_id: an id for the whole field, for scripts that show or hide it. #}
+{% macro field(name, label, value='', type='text', errors={}, help=None, required=False, attrs={}, wrap_id=None) %}
+<div class="field{{ ' has-error' if errors.get(name) }}"{% if wrap_id %} id="{{ wrap_id }}"{% endif %}>
+  <label for="{{ name }}">{{ label }}{% if not required %} <span class="optional">(optional)</span>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
+         {{- ' required' if required }}{% if help or errors.get(name) %} aria-describedby="{{ name }}-hint"{% endif %}{{ attrs|xmlattr }}>
+  {% if errors.get(name) %}
+  <p class="error-text" id="{{ name }}-hint">{{ errors[name] }}</p>
+  {% elif help %}
+  <p class="help" id="{{ name }}-hint">{{ help }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(name, label, options, value='', errors={}, help=None, required=False, blank='Choose…', id=None, attrs={}) %}
+<div class="field{{ ' has-error' if errors.get(name) }}">
+  <label for="{{ id or name }}">{{ label }}{% if not required %} <span class="optional">(optional)</span>{% endif %}</label>
+  <select id="{{ id or name }}" name="{{ name }}"{{ ' required' if required }}{{ attrs|xmlattr }}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {% if options is mapping %}
+      {% for key, text in options.items() %}
+    <option value="{{ key }}"{{ ' selected' if key == value|string }}>{{ text }}</option>
+      {% endfor %}
+    {% else %}
+      {% for key in options %}
+    <option value="{{ key }}"{{ ' selected' if key == value|string }}>{{ key|capitalize }}</option>
+      {% endfor %}
+    {% endif %}
+  </select>
+  {% if errors.get(name) %}
+  <p class="error-text">{{ errors[name] }}</p>
+  {% elif help %}
+  <p class="help">{{ help }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# A chart with its accessible twin: the same numbers as a table. charts.js draws into .chart-plot. #}
+{% macro chart(spec, title, subtitle=None) %}
+<figure class="chart" data-chart='{{ spec|tojson }}'>
+  <figcaption>
+    <span class="chart-title">{{ title }}</span>
+    {% if subtitle %}<span class="chart-sub">{{ subtitle }}</span>{% endif %}
+  </figcaption>
+  <div class="chart-plot"></div>
+  <details class="chart-table">
+    <summary>Show as a table</summary>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr>{% for head in spec.table.head %}<th scope="col">{% if head %}{{ head }}{% else %}<span class="sr-only">Item</span>{% endif %}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in spec.table.rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+{% endmacro %}
+
+{% macro empty(icon_name, text) %}
+<div class="empty">
+  {{ icon(icon_name) }}
+  <p>{{ text }}</p>
+  {{ caller() if caller }}
+</div>
+{% endmacro %}
+
+{% macro disclaimer() %}
+<div class="notice">
+  <strong>A screening aid, not a diagnosis</strong>
+  DiaCare AI is an academic prototype. It points out results worth discussing with a doctor; it cannot confirm or rule
+  out diabetes. Do not start, stop or change any medicine because of what you see here.
+</div>
+{% endmacro %}
+
+{# The clinical (lab-based) result: used on the patient and doctor pages. #}
+{% macro clinical_block(clinical) %}
+<p>{{ band_badge(clinical.category, clinical.label) }}</p>
+<p>{{ clinical.summary }}</p>
+{% if clinical.findings %}
+<div class="table-wrap">
+  <table class="data findings">
+    <thead><tr><th scope="col">Confirmed result</th><th scope="col">Where it falls</th></tr></thead>
+    <tbody>
+      {% for f in clinical.findings %}
+      <tr><td>{{ f.display }}</td><td>{{ band_badge(f.band, f.band|replace('_', ' ')|capitalize) }} {{ f.text }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% for item in clinical.stale %}
+<p class="muted small">{{ item.name }} from {{ item.measured_on|date }} is more than a year old and was not used.</p>
+{% endfor %}
+{% if clinical.other %}
+<h3 class="section">Other risk factors</h3>
+<div class="table-wrap">
+  <table class="data findings">
+    <tbody>
+      {% for f in clinical.other %}
+      <tr><td>{{ f.display }}</td><td>{{ band_badge(f.band, f.band|capitalize) }} {{ f.text }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endmacro %}
+
+{# The model score with its explanation chart. result is the stored prediction. #}
+{% macro ml_block(row, result, chart_spec) %}
+<div class="cluster">
+  <span class="hero-value">{{ (100 * row.probability)|round|int }}<small class="muted"> %</small></span>
+  <div>
+    {{ band_badge(row.risk_level, result.risk_label) }}
+    <p class="muted small">Scored {{ row.created_at|datetime }}. Flagged from {{ (100 * result.threshold)|round|int }} %,
+      high from {{ (100 * result.high_threshold)|round|int }} %.</p>
+  </div>
+</div>
+{% for caution in result.cautions %}
+<div class="alert alert-warning" role="note">{{ icon('alert') }}<span>{{ caution }}</span></div>
+{% endfor %}
+<div class="section">
+  {{ chart(chart_spec, "What moved this score", "Compared with the average person in the training data. Longer bar, bigger effect.") }}
+  {% set bmi_factor = result.factors|selectattr('key', 'equalto', 'bmi')|first %}
+  <p class="muted small">"Lowers the score" means lower than the average in the study, not healthy.
+    {% if bmi_factor %}The women in it had an average BMI of {{ bmi_factor.train_mean|num(0) }}, so a BMI below
+    that lowers the score even when it is above the healthy range.{% endif %}</p>
+</div>
+{% endmacro %}
+
+{# Today's tasks as tick buttons. back: where to return after ticking ('dashboard' or 'plan'). #}
+{% macro task_list(tasks, back) %}
+<ul class="tasks">
+  {% for t in tasks %}
+  <li class="{{ 'is-done' if t.done }}">
+    <form method="post" action="{{ url_for('patient.task_toggle', task_id=t.id) }}">
+      {{ csrf() }}
+      <input type="hidden" name="back" value="{{ back }}">
+      <button class="task-btn" type="submit" aria-pressed="{{ 'true' if t.done else 'false' }}">
+        <span class="task-box">{{ icon('check') }}</span>
+        <span class="task-title">{{ t.title }}</span>
+      </button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro review_badge(rec) -%}
+{% if rec.review_status == 'approved' %}{{ badge('ok', 'Approved by ' ~ (rec.reviewer_name or 'a doctor')) }}
+{% elif rec.review_status == 'edited' %}{{ badge('info', 'Adjusted by ' ~ (rec.reviewer_name or 'a doctor')) }}
+{% elif rec.review_status == 'rejected' %}{{ badge('bad', 'Withdrawn by ' ~ (rec.reviewer_name or 'a doctor')) }}
+{% else %}{{ badge('neutral', 'Not yet reviewed by a doctor') }}{% endif %}
+{%- endmacro %}
+
+{# why_label: the lead-in of the rationale; the doctor's page words it for a reader who is not the patient. #}
+{% macro rec_card(rec, categories, why_label='Why you see this') %}
+<article class="rec{{ ' is-rejected' if rec.review_status == 'rejected' }}" id="rec-{{ rec.id }}">
+  <div class="rec-meta">
+    {{ badge('info', categories.get(rec.category, rec.category)) }}
+    {{ review_badge(rec) }}
+  </div>
+  <h3>{{ rec.title }}</h3>
+  <p>{{ rec.body }}</p>
+  <p class="rec-why"><strong>{{ why_label }}:</strong> {{ rec.rationale }}</p>
+  {% if rec.doctor_note %}<p class="rec-why"><strong>Doctor's note:</strong> {{ rec.doctor_note }}</p>{% endif %}
+  {{ caller() if caller }}
+</article>
+{% endmacro %}
+
+{# Test picker grouped by kind. unit_id: the unit <select> that app.js narrows to the units of the chosen test. #}
+{% macro test_select(name, value, unit_id) %}
+<select id="{{ name }}" name="{{ name }}" data-test-select="{{ unit_id }}">
+  <option value="">Choose a test…</option>
+  {% for group, items in test_groups.items() %}
+  <optgroup label="{{ group }}">
+    {% for code, label in items %}
+    <option value="{{ code }}"{{ ' selected' if code == value }}>{{ label }}</option>
+    {% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro unit_select(name, value, units) %}
+<select id="{{ name }}" name="{{ name }}">
+  <option value="">Unit…</option>
+  {% for u in units %}
+  <option value="{{ u }}"{{ ' selected' if u == value }}>{{ u }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro notes_list(notes) %}
+{% for n in notes %}
+<div class="note">
+  <div class="note-head"><strong>{{ n.author_name }}</strong><span>{{ 'Doctor' if n.author_role == 'doctor' else 'Patient' }}</span><span>{{ n.created_at|datetime }}</span></div>
+  <p>{{ n.body }}</p>
+</div>
+{% else %}
+<p class="muted">No messages yet.</p>
+{% endfor %}
+{% endmacro %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, band_badge, clinical_block, ml_block, disclaimer, empty, when %}
+{% block title %}Screening{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Screening</h1>
+    <p>Two independent views: published clinical cut-offs applied to your confirmed lab values, and a statistical model's score.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('patient.summary_pdf') }}">{{ icon('download') }}Summary PDF</a>
+  </div>
+</div>
+
+{{ disclaimer() }}
+
+<div class="grid cols-2 section">
+  <section class="card">
+    <div class="card-head">
+      <h2>Your lab results</h2>
+      <a href="{{ url_for('patient.reports') }}">Add or change labs</a>
+    </div>
+    {{ clinical_block(clinical) }}
+    <p class="muted small section">Cut-offs: American Diabetes Association for glucose, ACC/AHA for blood pressure,
+      ATP III for cholesterol, WHO for BMI. When lab results and the model disagree, the lab results count.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Screening model</h2>
+      <a class="btn btn-small" href="{{ url_for('patient.screening_ml') }}">{{ 'Run again' if ml else 'Run the screening' }}</a>
+    </div>
+    {% if ml %}
+    {{ ml_block(ml, result, chart) }}
+    <p class="muted small section">The score comes from a model trained on 768 women of Pima Indian heritage. It is
+      a relative screening score, not your personal probability of having diabetes.
+      <a href="{{ url_for('main.model') }}">How the model was built and tested</a></p>
+    {% else %}
+    {{ empty('pulse', 'No model screening yet. It uses age, BMI and, if you have them, a glucose tolerance result and blood pressure.') }}
+    {% endif %}
+  </section>
+</div>
+
+<section class="card section">
+  <h2>History</h2>
+  {% if history %}
+  <div class="table-wrap section">
+    <table class="data">
+      <thead><tr><th scope="col">When</th><th scope="col">Kind</th><th scope="col">Result</th><th scope="col" class="num">Score</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td class="when">{{ when(h.created_at) }}</td>
+          <td>{{ 'Model' if h.kind == 'ml' else 'Lab results' }}</td>
+          <td>{{ band_badge(h.risk_level, h.risk_level|replace('_', ' ')|capitalize) }}</td>
+          <td class="num">{{ (100 * h.probability)|round|int ~ ' %' if h.probability is not none else '–' }}</td>
+          <td class="actions"><a href="{{ url_for('patient.screening_detail', screening_id=h.id) }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted section">Nothing yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

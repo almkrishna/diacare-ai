@@ -1,0 +1,49 @@
+{
+  "notice": "Screening cut-offs for an academic prototype. They must be reviewed by a clinician before any real use. Values are compared in the canonical units shown.",
+  "version": "2026-12",
+  "max_age_days": 365,
+  "glycaemic": {
+    "source": "American Diabetes Association, Standards of Care in Diabetes: diagnosis and classification of diabetes.",
+    "hba1c": {"unit": "%", "prediabetes": 5.7, "diabetes": 6.5},
+    "fpg": {"unit": "mg/dL", "prediabetes": 100, "diabetes": 126},
+    "ogtt2h": {"unit": "mg/dL", "prediabetes": 140, "diabetes": 200},
+    "random_or_post_meal": {"unit": "mg/dL", "elevated": 140, "diabetes_with_symptoms": 200},
+    "low": {"unit": "mg/dL", "low": 70, "very_low": 54}
+  },
+  "blood_pressure": {
+    "source": "ACC/AHA 2017 guideline for high blood pressure in adults.",
+    "unit": "mmHg",
+    "elevated_systolic": 120,
+    "stage1_systolic": 130, "stage1_diastolic": 80,
+    "stage2_systolic": 140, "stage2_diastolic": 90,
+    "crisis_systolic": 180, "crisis_diastolic": 120
+  },
+  "lipids": {
+    "source": "NCEP Adult Treatment Panel III classification.",
+    "unit": "mg/dL",
+    "chol": {"borderline": 200, "high": 240},
+    "ldl": {"borderline": 130, "high": 160},
+    "tg": {"borderline": 150, "high": 200},
+    "hdl": {"low_male": 40, "low_female": 50}
+  },
+  "bmi": {
+    "source": "WHO adult BMI classification. Set scheme to 'asian' to use 23 / 25, the cut-offs recommended for South Asian adults.",
+    "scheme": "who",
+    "who": {"underweight": 18.5, "overweight": 25.0, "obese": 30.0},
+    "asian": {"underweight": 18.5, "overweight": 23.0, "obese": 25.0}
+  },
+  "lifestyle": {
+    "source": "WHO 2020 physical-activity guidelines; adult sleep-duration consensus (7 to 9 hours).",
+    "activity_minutes_per_week": 150,
+    "sleep_hours_min": 7,
+    "sleep_hours_max": 9,
+    "sugary_items_per_week": 3
+  },
+  "cgm": {
+    "source": "International consensus on time in range (Battelino et al., 2019); GMI formula from Bergenstal et al., 2018.",
+    "unit": "mg/dL",
+    "range_low": 70,
+    "range_high": 180,
+    "time_in_range_goal_pct": 70
+  }
+}

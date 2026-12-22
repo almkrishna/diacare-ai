@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field, select, badge, empty, when %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p>Create doctor and administrator accounts, reset passwords, and deactivate or delete accounts.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-row" role="search">
+  <div class="field">
+    <label for="q">Name or e-mail address</label>
+    <input id="q" name="q" type="search" value="{{ term }}" maxlength="60">
+  </div>
+  <div class="field">
+    <label for="role-filter">Role</label>
+    <select id="role-filter" name="role">
+      <option value="">All roles</option>
+      {% for r in ['patient', 'doctor', 'admin'] %}
+      <option value="{{ r }}"{{ ' selected' if role_filter == r }}>{{ r|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-secondary" type="submit">{{ icon('search') }}Filter</button>
+</form>
+
+<section class="card">
+  {% if people %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last sign-in</th></tr></thead>
+      <tbody>
+        {% for p in people %}
+        <tr>
+          <td><a href="{{ url_for('admin.user', user_id=p.id) }}"><strong>{{ p.full_name }}</strong></a><br><span class="muted small">{{ p.email }}</span></td>
+          <td>{{ p.role|capitalize }}{% if p.is_demo %} <span class="muted small">(demo)</span>{% endif %}</td>
+          <td>{{ badge('ok', 'Active') if p.is_active else badge('neutral', 'Deactivated') }}
+            {% if p.locked_until and p.locked_until > now %}{{ badge('bad', 'Locked') }}{% endif %}
+            {% if p.must_change_password %}{{ badge('info', 'Temporary password') }}{% endif %}</td>
+          <td class="when">{% if p.last_login_at %}{{ when(p.last_login_at) }}{% else %}Never{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty('users', 'No account matches.') }}
+  {% endif %}
+</section>
+
+<section class="card section" id="new-user">
+  <h2>New user</h2>
+  <form method="post" class="section" novalidate>
+    {{ csrf() }}
+    <div class="form-grid">
+      {{ field('full_name', 'Name', values.get('full_name', ''), errors=errors, required=True, attrs={'maxlength': 80, 'autocomplete': 'off'}) }}
+      {{ field('email', 'E-mail address', values.get('email', ''), type='email', errors=errors, required=True, attrs={'autocomplete': 'off'}) }}
+      {{ select('role', 'Role', {'doctor': 'Doctor', 'patient': 'Patient', 'admin': 'Administrator'}, values.get('role', 'doctor'), errors=errors, required=True, blank=None) }}
+      {{ field('password', 'Password', type='text', errors=errors, help='Leave empty to have a temporary password generated. Either way, they must change it when they first sign in.', attrs={'autocomplete': 'off'}) }}
+    </div>
+    <button class="btn" type="submit">{{ icon('plus') }}Create account</button>
+  </form>
+</section>
+{% endblock %}

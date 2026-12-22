@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field %}
+{% block title %}Sign in{% endblock %}
+{% block public_class %}{{ 'wide' if demo or (phone_url and apk_available and not in_app and not on_phone) }}{% endblock %}
+
+{% block public %}
+<div class="auth-split">
+  <div class="card">
+    <h1>Sign in</h1>
+    <p class="muted">Diabetes screening, report analysis and a personal lifestyle plan.</p>
+    <form method="post" class="section" novalidate>
+      {{ csrf() }}
+      {{ field('email', 'E-mail address', email, type='email', required=True, attrs={'autocomplete': 'username', 'autofocus': True}) }}
+      {{ field('password', 'Password', type='password', required=True, attrs={'autocomplete': 'current-password'}) }}
+      <button class="btn btn-block" type="submit">Sign in</button>
+    </form>
+    <p class="auth-foot"><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></p>
+    <p class="auth-foot">New here? <a href="{{ url_for('auth.register') }}">Create a patient account</a></p>
+    {% if in_app %}
+    <p class="auth-foot"><a href="diacare://server">Change computer</a></p>
+    {% elif apk_available %}
+    <p class="auth-foot"><a href="{{ url_for('main.about') }}#android-app">Get the Android app</a></p>
+    {% endif %}
+  </div>
+
+  {% if demo %}
+  <div class="card">
+    <h2>Demo accounts</h2>
+    <p class="muted small">Filled with synthetic data so every screen has something to show. This box is only
+      visible on the computer that runs DiaCare. Remove the demo accounts from the administrator's Overview page
+      before using real data.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th scope="col">Role</th><th scope="col">E-mail address</th></tr></thead>
+        <tbody>
+          {% for address, role in demo_accounts %}
+          <tr><td>{{ role|capitalize }}</td><td><code>{{ address }}</code></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="section">Password for all three: <code>{{ demo_password }}</code></p>
+  </div>
+  {% endif %}
+
+  {% if phone_url and apk_available and not in_app and not on_phone %}
+  <div class="card">
+    <h2>Get the app on your phone</h2>
+    <p class="muted small">Scan this with the phone's camera to download the Android app. The phone must be on
+      the same Wi-Fi as this computer.</p>
+    <div class="qr" role="img" aria-label="QR code that downloads the Android app from {{ phone_url }}">
+      {{ qr_svg(phone_url ~ url_for('main.app_download')) }}
+    </div>
+    <p class="small">No scanner? Open <code>{{ phone_url }}</code> in the phone's browser and choose
+      <strong>Get the Android app</strong>.</p>
+  </div>
+  {% endif %}
+</div>
+<p class="auth-foot">An academic prototype. A screening aid, not a diagnosis. <a href="{{ url_for('main.about') }}">About</a></p>
+{% endblock %}

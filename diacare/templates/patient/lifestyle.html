@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field, select, badge, empty %}
+{% block title %}Lifestyle log{% endblock %}
+
+{% macro delete_button(kind, entry) %}
+<form method="post" action="{{ url_for('patient.lifestyle_delete', kind=kind, entry_id=entry.id) }}" class="inline-form" data-confirm="Delete this entry?">
+  {{ csrf() }}
+  <button class="btn btn-ghost btn-small" type="submit">{{ icon('trash') }}<span class="sr-only">Delete the entry of {{ entry.logged_on|date }}</span></button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Lifestyle log</h1>
+    <p>What you log here drives your recommendations and your progress charts. Rough entries are fine.</p>
+  </div>
+</div>
+
+<div class="grid cols-4">
+  <div class="card stat"><span class="stat-label">Active minutes, 7 days</span><span class="stat-value">{{ stats.active_minutes }}</span><span class="stat-sub">Moderate minutes; vigorous count double</span></div>
+  <div class="card stat"><span class="stat-label">Average sleep, 7 days</span><span class="stat-value">{{ stats.sleep_avg|num if stats.sleep_avg is not none else '–' }}<small> h</small></span><span class="stat-sub">{{ stats.sleep_nights }} night{{ 's' if stats.sleep_nights != 1 }} logged</span></div>
+  <div class="card stat"><span class="stat-label">Meals logged, 7 days</span><span class="stat-value">{{ stats.food_entries }}</span><span class="stat-sub">{{ stats.sugary }} marked sugary</span></div>
+  <div class="card stat"><span class="stat-label">Weight change, 7 days</span><span class="stat-value">{{ '%+.1f'|format(stats.weight_change) if stats.weight_change is not none else '–' }}<small> kg</small></span><span class="stat-sub">Needs two weigh-ins</span></div>
+</div>
+
+<nav class="tabs section" aria-label="Log type">
+  {% for key, label in [('food', 'Food'), ('activity', 'Activity'), ('sleep', 'Sleep'), ('weight', 'Weight')] %}
+  <a href="{{ url_for('patient.lifestyle', tab=key) }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="grid cols-2 align-start">
+  <section class="card">
+    <h2>Add an entry</h2>
+    <form method="post" action="{{ url_for('patient.lifestyle_add', kind=tab) }}" class="section">
+      {{ csrf() }}
+      {{ field('logged_on', 'Night of' if tab == 'sleep' else 'Date', today_iso, type='date', required=True, attrs={'max': today_iso}) }}
+      {% if tab == 'food' %}
+        {{ select('meal', 'Meal', meals, '', required=True, blank=None) }}
+        {{ field('description', 'What you ate or drank', required=True, attrs={'maxlength': 200, 'placeholder': '2 rotis, dal, salad'}) }}
+        <div class="form-grid">
+          {{ field('carbs_g', 'Carbohydrate (g)', attrs={'inputmode': 'decimal'}) }}
+          {{ field('calories', 'Calories (kcal)', attrs={'inputmode': 'decimal'}) }}
+        </div>
+        <div class="check">
+          <input type="checkbox" id="sugary" name="sugary" value="1">
+          <label for="sugary">This included a sugary drink, sweet or dessert</label>
+        </div>
+      {% elif tab == 'activity' %}
+        {{ select('activity', 'Activity', activities, 'Brisk walking', required=True, blank=None) }}
+        {{ field('minutes', 'Minutes', required=True, attrs={'inputmode': 'numeric'}) }}
+        {{ select('intensity', 'How hard', {'light': 'Light: easy, no change in breathing', 'moderate': 'Moderate: breathing faster, can still talk', 'vigorous': 'Vigorous: hard to say more than a few words'}, 'moderate', required=True, blank=None) }}
+      {% elif tab == 'sleep' %}
+        {{ field('hours', 'Hours slept', required=True, attrs={'inputmode': 'decimal', 'placeholder': '7.5'}) }}
+        {{ select('quality', 'How well', {'1': '1: very poorly', '2': '2: poorly', '3': '3: fairly', '4': '4: well', '5': '5: very well'}, '') }}
+      {% else %}
+        {{ field('weight_kg', 'Weight (kg)', required=True, help='Weigh at the same time of day, ideally in the morning.', attrs={'inputmode': 'decimal'}) }}
+      {% endif %}
+      <button class="btn" type="submit">{{ icon('plus') }}Add</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Recent entries</h2>
+    {% if entries %}
+    <div class="table-wrap section">
+      <table class="data">
+        {% if tab == 'food' %}
+        <thead><tr><th scope="col">Date</th><th scope="col">Meal</th><th scope="col">What</th><th scope="col" class="num">Carbs</th><th scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody>
+          {% for e in entries %}
+          <tr><td class="nowrap">{{ e.logged_on|date }}</td><td>{{ e.meal|capitalize }}</td>
+            <td>{{ e.description }} {{ badge('warn', 'Sugary') if e.sugary }}</td>
+            <td class="num">{{ e.carbs_g|num(0) ~ ' g' if e.carbs_g is not none else '–' }}</td>
+            <td class="actions">{{ delete_button('food', e) }}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% elif tab == 'activity' %}
+        <thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col" class="num">Minutes</th><th scope="col">Intensity</th><th scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody>
+          {% for e in entries %}
+          <tr><td class="nowrap">{{ e.logged_on|date }}</td><td>{{ e.activity }}</td><td class="num">{{ e.minutes }}</td><td>{{ e.intensity|capitalize }}</td>
+            <td class="actions">{{ delete_button('activity', e) }}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% elif tab == 'sleep' %}
+        <thead><tr><th scope="col">Night of</th><th scope="col" class="num">Hours</th><th scope="col">Quality</th><th scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody>
+          {% for e in entries %}
+          <tr><td class="nowrap">{{ e.logged_on|date }}</td><td class="num">{{ e.hours|num }}</td><td>{{ e.quality ~ ' of 5' if e.quality else '–' }}</td>
+            <td class="actions">{{ delete_button('sleep', e) }}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% else %}
+        <thead><tr><th scope="col">Date</th><th scope="col" class="num">Weight</th><th scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody>
+          {% for e in entries %}
+          <tr><td class="nowrap">{{ e.logged_on|date }}</td><td class="num">{{ e.weight_kg|num }} kg</td>
+            <td class="actions">{{ delete_button('weight', e) }}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% endif %}
+      </table>
+    </div>
+    {% else %}
+    {{ empty('heart', 'Nothing logged here yet.') }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

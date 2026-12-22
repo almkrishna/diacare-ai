@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, empty %}
+{% block title %}Care assignments{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Care assignments</h1>
+    <p>A doctor can only open the records of patients assigned to them here, or who gave them access themselves.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Assign a doctor to a patient</h2>
+  {% if patients and doctors %}
+  <form method="post" class="filter-row section">
+    {{ csrf() }}
+    <div class="field">
+      <label for="patient_id">Patient</label>
+      <select id="patient_id" name="patient_id" required>
+        <option value="">Choose a patient…</option>
+        {% for p in patients %}<option value="{{ p.id }}">{{ p.full_name }} ({{ p.email }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="doctor_id">Doctor</label>
+      <select id="doctor_id" name="doctor_id" required>
+        <option value="">Choose a doctor…</option>
+        {% for d in doctors %}<option value="{{ d.id }}">{{ d.full_name }} ({{ d.email }})</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">{{ icon('plus') }}Assign</button>
+  </form>
+  {% else %}
+  <p class="muted section">You need at least one active patient and one active doctor.
+    <a href="{{ url_for('admin.users') }}#new-user">Create a doctor account</a></p>
+  {% endif %}
+</section>
+
+<section class="card section">
+  <h2>Current assignments</h2>
+  {% if rows %}
+  <div class="table-wrap section">
+    <table class="data">
+      <thead><tr><th scope="col">Doctor</th><th scope="col">Patient</th><th scope="col">Since</th><th scope="col">Set up by</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody>
+        {% for a in rows %}
+        <tr>
+          <td><a href="{{ url_for('admin.user', user_id=a.doctor_id) }}">{{ a.doctor }}</a></td>
+          <td><a href="{{ url_for('admin.user', user_id=a.patient_id) }}">{{ a.patient }}</a></td>
+          <td class="nowrap">{{ a.created_at|date }}</td>
+          <td>{{ {'admin': 'Administrator', 'patient': 'The patient'}.get(a.by_role, '–') }}</td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('admin.assignment_remove', assignment_id=a.id) }}" class="inline-form"
+                  data-confirm="Stop {{ a.doctor }} from seeing {{ a.patient }}'s records?">
+              {{ csrf() }}
+              <button class="btn btn-ghost btn-small" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty('link', 'No doctor is assigned to any patient yet.') }}
+  {% endif %}
+</section>
+{% endblock %}

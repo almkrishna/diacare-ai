@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field %}
+{% block title %}Create an account{% endblock %}
+
+{% block public %}
+<div class="card">
+  <h1>Create a patient account</h1>
+  <p class="muted">Doctor and administrator accounts are created by an administrator.</p>
+  <form method="post" class="section" novalidate>
+    {{ csrf() }}
+    {{ field('full_name', 'Your name', values.get('full_name', ''), errors=errors, required=True, attrs={'autocomplete': 'name', 'maxlength': 80}) }}
+    {{ field('email', 'E-mail address', values.get('email', ''), type='email', errors=errors, required=True, attrs={'autocomplete': 'email'}) }}
+    {{ field('password', 'Password', type='password', errors=errors, required=True,
+             help='At least %d characters, with a letter and a number.'|format(min_length), attrs={'autocomplete': 'new-password'}) }}
+    {{ field('confirm', 'Repeat the password', type='password', errors=errors, required=True, attrs={'autocomplete': 'new-password'}) }}
+    <div class="check">
+      <input type="checkbox" id="consent" name="consent" value="1"{{ ' checked' if values.get('consent') }}>
+      <label for="consent">I understand that DiaCare AI is a screening aid for an academic project. It does not
+        diagnose and does not replace a doctor.</label>
+    </div>
+    {% if errors.get('consent') %}<p class="error-text">{{ errors['consent'] }}</p>{% endif %}
+    <button class="btn btn-block" type="submit">Create account</button>
+  </form>
+  <p class="auth-foot">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,568 @@
+{
+  "generated_at": "2026-12-22 00:53",
+  "dataset": {
+    "n": 768,
+    "positives": 268,
+    "negatives": 500,
+    "prevalence": 0.3489583333333333,
+    "source": "Smith et al. 1988, National Institute of Diabetes and Digestive and Kidney Diseases"
+  },
+  "eda": [
+    {
+      "key": "pregnancies",
+      "label": "Number of pregnancies",
+      "unit": "",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "min": 0.0,
+      "max": 17.0,
+      "mean": 3.85,
+      "median": 3.0,
+      "median_diabetes": 4.0,
+      "median_no_diabetes": 2.0,
+      "correlation_with_outcome": 0.222,
+      "zero_is_missing": false
+    },
+    {
+      "key": "glucose",
+      "label": "Plasma glucose 2 h after a glucose drink (OGTT)",
+      "unit": "mg/dL",
+      "missing": 5,
+      "missing_pct": 0.7,
+      "min": 44.0,
+      "max": 199.0,
+      "mean": 121.69,
+      "median": 117.0,
+      "median_diabetes": 140.0,
+      "median_no_diabetes": 107.0,
+      "correlation_with_outcome": 0.495,
+      "zero_is_missing": true
+    },
+    {
+      "key": "blood_pressure",
+      "label": "Diastolic blood pressure",
+      "unit": "mmHg",
+      "missing": 35,
+      "missing_pct": 4.6,
+      "min": 24.0,
+      "max": 122.0,
+      "mean": 72.41,
+      "median": 72.0,
+      "median_diabetes": 74.5,
+      "median_no_diabetes": 70.0,
+      "correlation_with_outcome": 0.171,
+      "zero_is_missing": true
+    },
+    {
+      "key": "skin_thickness",
+      "label": "Triceps skinfold thickness",
+      "unit": "mm",
+      "missing": 227,
+      "missing_pct": 29.6,
+      "min": 7.0,
+      "max": 99.0,
+      "mean": 29.15,
+      "median": 29.0,
+      "median_diabetes": 32.0,
+      "median_no_diabetes": 27.0,
+      "correlation_with_outcome": 0.259,
+      "zero_is_missing": true
+    },
+    {
+      "key": "insulin",
+      "label": "2-hour serum insulin",
+      "unit": "µU/mL",
+      "missing": 374,
+      "missing_pct": 48.7,
+      "min": 14.0,
+      "max": 846.0,
+      "mean": 155.55,
+      "median": 125.0,
+      "median_diabetes": 169.5,
+      "median_no_diabetes": 102.5,
+      "correlation_with_outcome": 0.303,
+      "zero_is_missing": true
+    },
+    {
+      "key": "bmi",
+      "label": "Body-mass index",
+      "unit": "kg/m²",
+      "missing": 11,
+      "missing_pct": 1.4,
+      "min": 18.2,
+      "max": 67.1,
+      "mean": 32.46,
+      "median": 32.3,
+      "median_diabetes": 34.3,
+      "median_no_diabetes": 30.1,
+      "correlation_with_outcome": 0.314,
+      "zero_is_missing": true
+    },
+    {
+      "key": "pedigree",
+      "label": "Diabetes pedigree function (family history score)",
+      "unit": "",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "min": 0.078,
+      "max": 2.42,
+      "mean": 0.47,
+      "median": 0.3725,
+      "median_diabetes": 0.449,
+      "median_no_diabetes": 0.336,
+      "correlation_with_outcome": 0.174,
+      "zero_is_missing": false
+    },
+    {
+      "key": "age",
+      "label": "Age",
+      "unit": "years",
+      "missing": 0,
+      "missing_pct": 0.0,
+      "min": 21.0,
+      "max": 81.0,
+      "mean": 33.24,
+      "median": 29.0,
+      "median_diabetes": 36.0,
+      "median_no_diabetes": 27.0,
+      "correlation_with_outcome": 0.238,
+      "zero_is_missing": false
+    }
+  ],
+  "split": {
+    "n_train": 614,
+    "n_test": 154,
+    "positives_train": 214,
+    "positives_test": 54,
+    "seed": 42
+  },
+  "nested_cv": [
+    {
+      "key": "logreg",
+      "name": "Logistic regression",
+      "auc_folds": [
+        0.8666,
+        0.8387,
+        0.8529,
+        0.8451,
+        0.8199
+      ],
+      "auc_mean": 0.8446276301218163,
+      "auc_std": 0.017286014488635294,
+      "sensitivity_mean": 0.5561461794019934,
+      "specificity_mean": 0.8975,
+      "best_params": [
+        {
+          "C": 0.1
+        },
+        {
+          "C": 0.1
+        },
+        {
+          "C": 0.1
+        },
+        {
+          "C": 0.03
+        },
+        {
+          "C": 0.03
+        }
+      ]
+    },
+    {
+      "key": "knn",
+      "name": "k-nearest neighbours",
+      "auc_folds": [
+        0.835,
+        0.8036,
+        0.884,
+        0.8302,
+        0.8103
+      ],
+      "auc_mean": 0.8326349667774086,
+      "auc_std": 0.03159281745628697,
+      "sensitivity_mean": 0.5613510520487266,
+      "specificity_mean": 0.8699999999999999,
+      "best_params": [
+        {
+          "n_neighbors": 31,
+          "weights": "uniform"
+        },
+        {
+          "n_neighbors": 15,
+          "weights": "uniform"
+        },
+        {
+          "n_neighbors": 31,
+          "weights": "distance"
+        },
+        {
+          "n_neighbors": 31,
+          "weights": "distance"
+        },
+        {
+          "n_neighbors": 15,
+          "weights": "distance"
+        }
+      ]
+    },
+    {
+      "key": "svm",
+      "name": "Support vector machine (RBF)",
+      "auc_folds": [
+        0.8657,
+        0.8384,
+        0.8567,
+        0.8084,
+        0.8149
+      ],
+      "auc_mean": 0.836813399778516,
+      "auc_std": 0.025091280181574416,
+      "sensitivity_mean": 0.5374307862679956,
+      "specificity_mean": 0.9099999999999999,
+      "best_params": [
+        {
+          "C": 10.0,
+          "gamma": 0.01
+        },
+        {
+          "C": 1.0,
+          "gamma": 0.01
+        },
+        {
+          "C": 1.0,
+          "gamma": 0.01
+        },
+        {
+          "C": 1.0,
+          "gamma": 0.1
+        },
+        {
+          "C": 10.0,
+          "gamma": 0.01
+        }
+      ]
+    },
+    {
+      "key": "rf",
+      "name": "Random forest",
+      "auc_folds": [
+        0.864,
+        0.8247,
+        0.8576,
+        0.8055,
+        0.8315
+      ],
+      "auc_mean": 0.8366583610188261,
+      "auc_std": 0.024083807747741347,
+      "sensitivity_mean": 0.5281284606866002,
+      "specificity_mean": 0.8975,
+      "best_params": [
+        {
+          "max_depth": 5,
+          "min_samples_leaf": 5
+        },
+        {
+          "max_depth": 5,
+          "min_samples_leaf": 5
+        },
+        {
+          "max_depth": 3,
+          "min_samples_leaf": 5
+        },
+        {
+          "max_depth": null,
+          "min_samples_leaf": 5
+        },
+        {
+          "max_depth": 3,
+          "min_samples_leaf": 5
+        }
+      ]
+    },
+    {
+      "key": "gb",
+      "name": "Gradient boosting",
+      "auc_folds": [
+        0.8533,
+        0.8119,
+        0.8413,
+        0.8186,
+        0.8054
+      ],
+      "auc_mean": 0.8261004983388703,
+      "auc_std": 0.0203724374128406,
+      "sensitivity_mean": 0.5699889258028794,
+      "specificity_mean": 0.8774999999999998,
+      "best_params": [
+        {
+          "learning_rate": 0.03,
+          "max_depth": 2,
+          "n_estimators": 200
+        },
+        {
+          "learning_rate": 0.03,
+          "max_depth": 2,
+          "n_estimators": 200
+        },
+        {
+          "learning_rate": 0.03,
+          "max_depth": 2,
+          "n_estimators": 100
+        },
+        {
+          "learning_rate": 0.03,
+          "max_depth": 2,
+          "n_estimators": 200
+        },
+        {
+          "learning_rate": 0.03,
+          "max_depth": 2,
+          "n_estimators": 100
+        }
+      ]
+    }
+  ],
+  "selection": {
+    "best_key": "logreg",
+    "deployed_key": "logreg",
+    "within_one_standard_error": true,
+    "explanation": "Logistic regression had the highest nested-CV ROC-AUC (0.845) and is also the simplest and most explainable candidate, so it is deployed."
+  },
+  "threshold": {
+    "value": 0.3013,
+    "target_sensitivity": 0.8,
+    "oof_sensitivity": 0.8037383177570093,
+    "oof_specificity": 0.7,
+    "high_value": 0.5012,
+    "high_oof_specificity": 0.9025
+  },
+  "test": {
+    "n": 154,
+    "tp": 43,
+    "fp": 29,
+    "tn": 71,
+    "fn": 11,
+    "sensitivity": 0.7962962962962963,
+    "specificity": 0.71,
+    "ppv": 0.5972222222222222,
+    "npv": 0.8658536585365854,
+    "accuracy": 0.7402597402597403,
+    "f1": 0.6825396825396824,
+    "roc_auc": 0.812962962962963,
+    "avg_precision": 0.6723281873896766,
+    "brier": 0.17570762303353504,
+    "ci": {
+      "roc_auc": [
+        0.7394,
+        0.8727
+      ],
+      "sensitivity": [
+        0.6862,
+        0.902
+      ],
+      "specificity": [
+        0.6176,
+        0.7963
+      ]
+    },
+    "roc": {
+      "fpr": [
+        0.0,
+        0.0,
+        0.0,
+        0.01,
+        0.01,
+        0.03,
+        0.03,
+        0.06,
+        0.06,
+        0.07,
+        0.07,
+        0.08,
+        0.08,
+        0.09,
+        0.09,
+        0.1,
+        0.1,
+        0.14,
+        0.14,
+        0.18,
+        0.18,
+        0.2,
+        0.2,
+        0.21,
+        0.21,
+        0.22,
+        0.22,
+        0.24,
+        0.24,
+        0.25,
+        0.25,
+        0.26,
+        0.26,
+        0.27,
+        0.27,
+        0.32,
+        0.32,
+        0.33,
+        0.33,
+        0.35,
+        0.35,
+        0.42,
+        0.42,
+        0.44,
+        0.44,
+        0.48,
+        0.48,
+        0.83,
+        0.83,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.0185,
+        0.0926,
+        0.0926,
+        0.1296,
+        0.1296,
+        0.1852,
+        0.1852,
+        0.2963,
+        0.2963,
+        0.3333,
+        0.3333,
+        0.3704,
+        0.3704,
+        0.4444,
+        0.4444,
+        0.463,
+        0.463,
+        0.4815,
+        0.4815,
+        0.5,
+        0.5,
+        0.537,
+        0.537,
+        0.5556,
+        0.5556,
+        0.6481,
+        0.6481,
+        0.6667,
+        0.6667,
+        0.6852,
+        0.6852,
+        0.7037,
+        0.7037,
+        0.7963,
+        0.7963,
+        0.8333,
+        0.8333,
+        0.8519,
+        0.8519,
+        0.8889,
+        0.8889,
+        0.9259,
+        0.9259,
+        0.9444,
+        0.9444,
+        0.9815,
+        0.9815,
+        1.0,
+        1.0
+      ]
+    },
+    "calibration": [
+      {
+        "mean_predicted": 0.044,
+        "observed_rate": 0.032,
+        "n": 31
+      },
+      {
+        "mean_predicted": 0.113,
+        "observed_rate": 0.097,
+        "n": 31
+      },
+      {
+        "mean_predicted": 0.273,
+        "observed_rate": 0.452,
+        "n": 31
+      },
+      {
+        "mean_predicted": 0.512,
+        "observed_rate": 0.484,
+        "n": 31
+      },
+      {
+        "mean_predicted": 0.831,
+        "observed_rate": 0.7,
+        "n": 30
+      }
+    ]
+  },
+  "deployed": {
+    "C": 10.0,
+    "intercept": -0.8765355977428557
+  },
+  "coefficients": [
+    {
+      "key": "glucose",
+      "label": "Plasma glucose 2 h after a glucose drink (OGTT)",
+      "coef": 1.204371812478178,
+      "odds_ratio_per_sd": 3.334663625888611
+    },
+    {
+      "key": "bmi",
+      "label": "Body-mass index",
+      "coef": 0.7037962853602489,
+      "odds_ratio_per_sd": 2.0214120166559844
+    },
+    {
+      "key": "pregnancies",
+      "label": "Number of pregnancies",
+      "coef": 0.38513702737685634,
+      "odds_ratio_per_sd": 1.4698157126343403
+    },
+    {
+      "key": "pedigree",
+      "label": "Diabetes pedigree function (family history score)",
+      "coef": 0.23635697881435416,
+      "odds_ratio_per_sd": 1.2666263882572384
+    },
+    {
+      "key": "age",
+      "label": "Age",
+      "coef": 0.14614241644872136,
+      "odds_ratio_per_sd": 1.1573610035583133
+    },
+    {
+      "key": "insulin",
+      "label": "2-hour serum insulin",
+      "coef": -0.07502008831808367,
+      "odds_ratio_per_sd": 0.9277248497094893
+    },
+    {
+      "key": "blood_pressure",
+      "label": "Diastolic blood pressure",
+      "coef": -0.04976424095855716,
+      "odds_ratio_per_sd": 0.9514537118758759
+    },
+    {
+      "key": "skin_thickness",
+      "label": "Triceps skinfold thickness",
+      "coef": 0.022462653896529287,
+      "odds_ratio_per_sd": 1.0227168389623402
+    }
+  ],
+  "limitations": [
+    "Trained on 768 women aged 21 or older of Pima Indian heritage (NIDDK, 1988). It has not been validated for men, for people under 21 or for other populations.",
+    "The glucose input is the 2-hour value of an oral glucose tolerance test, not a fasting value and not HbA1c.",
+    "The score reflects how common diabetes was in that study (about 35 %), which is far higher than in the general population, so it is a relative screening score and not a personal probability of disease.",
+    "It is a screening aid for an academic prototype. It does not diagnose and must not replace a laboratory test or a clinician's judgement."
+  ],
+  "environment": {
+    "python": "3.13.7",
+    "scikit_learn": "1.10.0",
+    "numpy": "2.5.5"
+  }
+}

@@ -1,0 +1,7 @@
+# Everything the web app needs at run time. Installed by start_pc_only.bat on the first run.
+# The database is SQLite (built into Python) and OCR uses the engine built into Windows,
+# so there is nothing else to download.
+flask>=3.0,<4
+waitress>=3.0,<4
+pypdf>=5.0,<8
+fpdf2>=2.8,<3

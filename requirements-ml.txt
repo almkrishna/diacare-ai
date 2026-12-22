@@ -1,0 +1,5 @@
+# Only needed to RETRAIN the screening model. Installed by scripts\train_model.bat when first needed,
+# or up front by "scripts\setup.bat full".
+# The app itself runs without these: it reads the trained model from ml/model/model.json
+# and does the arithmetic in plain Python.
+scikit-learn>=1.5,<2

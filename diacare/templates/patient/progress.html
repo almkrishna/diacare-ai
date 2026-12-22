@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, chart %}
+{% block title %}Progress{% endblock %}
+
+{% macro versus(now, before, unit, digits=0) -%}
+{% if now is not none and before is not none %}
+{% set diff = now - before %}
+<span class="delta">{{ 'Same as' if diff == 0 else ('%+.' ~ digits ~ 'f')|format(diff) ~ unit ~ ' vs' }} the {{ days }} days before</span>
+{% else %}
+<span class="delta">Nothing to compare with yet</span>
+{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Progress</h1>
+    <p>{{ stats.start|date }} to {{ stats.end|date }}, compared with the {{ days }} days before.</p>
+  </div>
+</div>
+
+<div class="filter-row">
+  <nav class="presets" aria-label="Period">
+    <a href="{{ url_for('patient.progress', period='week') }}"{% if period == 'week' %} aria-current="page"{% endif %}>Last 7 days</a>
+    <a href="{{ url_for('patient.progress', period='month') }}"{% if period == 'month' %} aria-current="page"{% endif %}>Last 30 days</a>
+  </nav>
+</div>
+
+<div class="grid cols-4">
+  <div class="card stat">
+    <span class="stat-label">Tasks completed</span>
+    <span class="stat-value">{{ stats.task_rate if stats.task_rate is not none else '–' }}<small> %</small></span>
+    <span class="stat-sub">{{ stats.tasks_done }} of {{ stats.tasks_total }}</span>
+    {{ versus(stats.task_rate, previous.task_rate, ' points') }}
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Active minutes</span>
+    <span class="stat-value">{{ stats.active_minutes }}<small> of {{ goal }}</small></span>
+    <progress class="meter" max="{{ goal }}" value="{{ [stats.active_minutes, goal]|min }}">{{ stats.active_minutes }} of {{ goal }}</progress>
+    {{ versus(stats.active_minutes, previous.active_minutes, ' min') }}
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Average sleep</span>
+    <span class="stat-value">{{ stats.sleep_avg|num if stats.sleep_avg is not none else '–' }}<small> h</small></span>
+    <span class="stat-sub">{{ stats.sleep_nights }} night{{ 's' if stats.sleep_nights != 1 }} logged</span>
+    {{ versus(stats.sleep_avg, previous.sleep_avg, ' h', 1) }}
+  </div>
+  <div class="card stat">
+    <span class="stat-label">Weight change</span>
+    <span class="stat-value">{{ '%+.1f'|format(stats.weight_change) if stats.weight_change is not none else '–' }}<small> kg</small></span>
+    <span class="stat-sub">{{ 'Now ' ~ stats.weight_last|num ~ ' kg' if stats.weight_last else 'Needs two weigh-ins' }}</span>
+  </div>
+</div>
+
+<div class="grid cols-2 section">
+  <section class="card">{{ chart(figures.activity, "Activity", "Minutes logged each day, all intensities") }}</section>
+  <section class="card">{{ chart(figures.sleep, "Sleep", "Hours each night") }}</section>
+  <section class="card">{{ chart(figures.tasks, "Daily tasks", "Share of the day's tasks ticked off, in per cent") }}</section>
+  <section class="card">
+    {% if figures.weight %}
+    {{ chart(figures.weight, "Weight", "Kilograms") }}
+    {% else %}
+    <h2>Weight</h2>
+    <p class="muted section">Log your weight on two different days in this period to see the trend.</p>
+    <a class="btn btn-secondary btn-small" href="{{ url_for('patient.lifestyle', tab='weight') }}">Log weight</a>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card section">
+  <h2>Eating</h2>
+  <dl class="dl section">
+    <dt>Meals logged</dt><dd>{{ stats.food_entries }} on {{ stats.food_days }} of {{ days }} days</dd>
+    <dt>Sugary items</dt><dd>{{ stats.sugary }} <span class="muted">({{ previous.sugary }} in the {{ days }} days before)</span></dd>
+    <dt>Carbohydrate</dt><dd>{{ stats.carbs_per_day ~ ' g a day on the days you entered it' if stats.carbs_per_day is not none else 'Not entered' }}</dd>
+  </dl>
+</section>
+{% endblock %}

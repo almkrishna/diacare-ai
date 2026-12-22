@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field %}
+{% block title %}Account{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Account</h1>
+    <p>Signed in as {{ current_user.email }}.</p>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Change password</h2>
+    <form method="post" class="section" novalidate>
+      {{ csrf() }}
+      <input type="text" name="username" autocomplete="username" value="{{ current_user.email }}" readonly hidden>
+      {{ field('current_password', 'Current password', type='password', errors=errors, required=True, attrs={'autocomplete': 'current-password'}) }}
+      {{ field('new_password', 'New password', type='password', errors=errors, required=True,
+               help='At least 8 characters, with a letter and a number.', attrs={'autocomplete': 'new-password'}) }}
+      {{ field('confirm', 'Repeat the new password', type='password', errors=errors, required=True, attrs={'autocomplete': 'new-password'}) }}
+      <button class="btn" type="submit">Change password</button>
+    </form>
+  </section>
+
+  {% if current_user.role == 'patient' %}
+  <section class="card">
+    <h2>Delete my account</h2>
+    <p class="section">This removes your profile, uploaded reports, lab values, screenings, logs, plan and messages
+      for good. It cannot be undone. Download your summary first if you want to keep a copy.</p>
+    <form method="post" action="{{ url_for('auth.delete_account') }}"
+          data-confirm="Delete your account and all of your data? This cannot be undone.">
+      {{ csrf() }}
+      <input type="text" name="username" autocomplete="username" value="{{ current_user.email }}" readonly hidden>
+      {{ field('password', 'Your password, to confirm', type='password', required=True, attrs={'autocomplete': 'current-password'}) }}
+      <div class="form-actions">
+        <a class="btn btn-secondary" href="{{ url_for('patient.summary_pdf') }}">{{ icon('download') }}Download summary</a>
+        <button class="btn btn-danger" type="submit">{{ icon('trash') }}Delete my account</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
