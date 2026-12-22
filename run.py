@@ -177,7 +177,7 @@ def main():
             print(f"  From another device on this network:  http://{address}:{port}")
         if not qr_shown:
             print("  The sign-in page shows a QR code: scan it with the phone to download the Android app.")
-        print("  Windows may ask whether to allow Python through the firewall: allow it for private networks.")
+        print("  Windows may ask whether to allow Python through the firewall: allow it (private and public networks).")
         if demo:
             print("  WARNING: the demo accounts use a published password. Anyone on this network can sign in with them.")
     if not users:

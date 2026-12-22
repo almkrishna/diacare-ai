@@ -138,7 +138,8 @@ the bottom of the menu.
 | Is `start_pc_and_phone.bat` running, not plain `start_pc_only.bat`? | `start_pc_only.bat` only accepts connections from the computer itself. If a `start_pc_only.bat` window is open, close it first, then run `start_pc_and_phone.bat` |
 | Does the address printed by `start_pc_and_phone.bat` end in `:8001` or higher? | Another DiaCare window is still open. The app tries ports 8000 to 8004 by itself, but it is cleaner to close every DiaCare window and start `start_pc_and_phone.bat` once |
 | Are the phone and the computer on the same Wi-Fi? | Mobile data, or a different network, cannot reach the computer |
-| Did you allow Python through Windows Firewall? | Windows asks the first time `start_pc_and_phone.bat` runs. Choose *Private networks* |
+| Is the black window of `start_pc_and_phone.bat` still open? | The phone, the QR code and the app only work while DiaCare is running. A sign-in page left open in the browser still shows the QR code after the window was closed, but the link then leads nowhere |
+| Did you allow Python through Windows Firewall? | Windows asks the first time `start_pc_and_phone.bat` runs. Choose **Allow**. If it lists *Private* and *Public* networks, tick both: a phone hotspot usually counts as public |
 | Does the Wi-Fi keep devices apart? | Many college and guest networks do. Turn on the phone's hotspot, connect the computer to it, and try again |
 | Does the address open in the phone's browser? | If the browser cannot open it either, the problem is the network, not the app |
 | Did the computer change network after the app was set up? | Its address changed. Tap **Change computer** in the app and use **Find it on this Wi-Fi** again |
@@ -289,7 +290,7 @@ user gets a temporary password and must choose a new one at the next sign-in.
 | "This form has expired" in the app | Reload the page and try again |
 | An account is locked | Wait 15 minutes, or unlock it as administrator under **Users** |
 | A photo of a report gives no values | Retake it straight-on in good light, filling the frame; or type the values in |
-| The phone cannot open the address | Same Wi-Fi? Allow Python through Windows Firewall for private networks |
+| The phone cannot open the address | Is the black window still open? Same Wi-Fi? Allow Python through Windows Firewall (private and public networks) |
 | A page looks unchanged after editing a template | Restart the app: pages are cached while it runs |
 | A script says "DiaCare AI is not set up yet" | Start DiaCare once first, with either start file |
 
